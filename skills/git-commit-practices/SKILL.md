@@ -27,6 +27,59 @@ Apply these practices whenever:
 
 ## Rules
 
+### 0. NEVER Blind-Stage — Read the Index Before Every Commit
+
+**`git add -A`, `git add .`, `git add -u`, and `git commit -a` are BANNED. No exceptions.**
+
+Blind-staging sweeps in secrets, scratch files, other agents' in-flight work, editor
+droppings, and unrelated changes you never looked at. You cannot write an accurate
+commit message for a diff you have not read.
+
+**Required sequence before every commit:**
+
+```bash
+git status --short          # 1. See everything: modified, staged, untracked
+git add <explicit paths>    # 2. Stage BY NAME. Never a wildcard sweep.
+git diff --staged           # 3. READ what you are about to commit
+git commit -m "..."         # 4. Only now, with a message matching that diff
+```
+
+Steps 1 and 3 are mandatory reads, not optional. If you skipped `git diff --staged`,
+you are not allowed to commit.
+
+**Banned:**
+```bash
+git add -A
+git add .
+git add -u
+git add *
+git commit -am "..."
+```
+
+**Correct:**
+```bash
+git status --short
+git add src/auth.ts src/middleware.ts
+git diff --staged
+git commit -m "Fix session expiry bug"
+```
+
+**If the change set is large:** stage explicit paths in batches, or use `git add -p` to
+stage hunks. Long file lists are fine. Typing out 20 paths is cheaper than committing a
+secret or clobbering a parallel agent's work.
+
+**You share the working tree.** Other agents, background tasks, and the human may have
+uncommitted changes sitting there. `git add -A` steals them into your commit. Explicit
+paths do not.
+
+**Do not work around this** by scripting a path sweep (`git add $(git ls-files -m)`,
+`xargs`, etc.). The point is that a human-readable list of paths passed through your
+own reasoning, and you read the resulting diff.
+
+**This is enforced, not advisory.** A `preToolUse` hook (`command-blocker.sh` in
+`shared-skills`) denies these commands outright on this machine. If you hit that denial,
+do not look for a bypass — stage explicit paths.
+
 ### 1. Atomic Commits
 
 **One logical change per commit.** Group related files if they're part of the same
@@ -152,13 +205,18 @@ The body should explain:
 ## Verification
 
 Before committing, verify:
+- [ ] Ran `git status --short` and know what is in the working tree
+- [ ] Staged with explicit paths — no `-A`, no `.`, no `-u`, no `commit -a`
+- [ ] Actually read the output of `git diff --staged`
 - [ ] `git diff --staged` shows only related changes
+- [ ] No secrets, scratch files, or another agent's work snuck in
 - [ ] No working documents are staged
 - [ ] Commit message describes ALL changes in the diff
 - [ ] Message is self-explanatory without external context
 
 ## Anti-Patterns
 
+0. **`git add -A` / `git add .` / `git commit -a`** - Banned. Stage explicit paths and read `git diff --staged` first.
 1. **"Fix stuff"** - Vague, useless message
 2. **"WIP"** - Don't commit work in progress
 3. **"Address review comments"** - Says nothing about what changed
