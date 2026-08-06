@@ -47,6 +47,28 @@ Use this skill when:
 | **Create rich content**               | ⚠️      | ✅      | MCP uses markdown, API needs verbose JSON. Load `notion-style-matching` for formatting. |
 | **Search within page content**        | ❌      | ✅      | API only searches titles                            |
 
+## 2025+ Data Sources Model & API-Created Views (verified 2026-06)
+
+The API was upgraded (version `2025-09-03`+, current `2026-03-11`): a **database** is now a
+container holding one or more **data sources**, and rows live under a data source, not the
+database directly. Pass `Notion-Version: 2026-03-11`.
+
+- **Create DB:** `POST /v1/databases` with `parent: {type:"page_id"}`, `title`, and
+  `initial_data_source: {properties:{...}}`. Response returns the database `id` AND
+  `data_sources: [{id, name}]` — capture the data source id.
+- **Create row:** `POST /v1/pages` with `parent: {type:"data_source_id", data_source_id}`.
+  Property *value* shapes are unchanged (`select:{name}`, `multi_select:[{name}]`, etc.).
+- **Views ARE creatable via API** (contrary to older lore — this was the stale belief that
+  burned a build): `POST /v1/views`. Required: `data_source_id` (what it shows) PLUS exactly
+  one of `database_id` / `view_id` / `create_database` (where it lives). Omitting the location
+  400s with *"Exactly one of database_id, view_id, or create_database must be provided."*
+  Supports `filter`, `sorts`, and `configuration.group_by: {type, property_id, sort:{type:"manual"}}`
+  at creation. Get `property_id`s via `GET /v1/data_sources/{id}`.
+
+So a full DB + rows + grouped/filtered views can be built end-to-end via API, no UI step.
+**Always verify API capability against official docs before claiming something "can't be done" —
+Notion ships fast and memory goes stale.**
+
 ## Solution: The Hybrid Approach
 
 ### First: Assess the Task
@@ -174,6 +196,62 @@ mcp__notion__notion-fetch with id="page-id"
 
 **WARNING:** If the page has child pages, load `notion-child-page-preservation` first - using
 `replace_content` without preserving child page blocks will orphan or delete them.
+
+## Linking to Assistant-Repo Files from Notion
+
+**Never write a local filepath into Notion.** Notion gets read on phone and other devices
+where `workspace/foo/README.md` is meaningless and unclickable. Always link to GitHub:
+
+```
+https://github.com/DavidTeju/personal_assistant_claude/blob/main/<path-from-repo-root>
+```
+
+Rules:
+
+1. **Commit and push the file first.** An uncommitted file 404s. This is the common failure —
+   you write the report, link it, and the link is dead because the commit never happened.
+2. **The repo is private.** Femi is always signed in to GitHub, so the link works for him.
+   Do *not* annotate links with "private repo" or "sign in to GitHub" caveats — it's noise.
+3. **`curl` will return 404 on these URLs** even when the file exists, because curl is
+   unauthenticated. Don't treat that as a broken link. Verify existence with:
+   `gh api "repos/DavidTeju/personal_assistant_claude/contents/<path>?ref=main"`
+4. Local `file:///...` and `obsidian://open?path=...` links are still correct when replying
+   to Femi in the terminal. This rule applies specifically to content *stored in* Notion.
+
+## Moving Pages Between Parents
+
+**Critical gotcha:** `PATCH /pages/{id}` with a new `parent` field returns 200 OK but
+**silently no-ops** — the page does not move. Use the dedicated move endpoint instead:
+
+```python
+# This does NOTHING (200 OK, no error, no move):
+api('PATCH', f'/pages/{page_id}', {'parent': {'page_id': new_parent_id}})
+
+# This actually moves the page:
+api('POST', f'/pages/{page_id}/move', {'parent': {'page_id': new_parent_id}})
+```
+
+Both accept the same `{"parent": {...}}` body. Always re-fetch after move to verify —
+the silent failure is the worst kind of bug to leave in a script.
+
+## Recoloring Select Options
+
+**Critical gotcha:** Notion API rejects color updates on existing select / multi-select
+options, even when you supply the option's `id`. The error reads:
+
+```
+Cannot update color of select with id: <option-id>
+```
+
+Workaround when you need new colors on existing options:
+
+1. Query the database and capture each row's current value for the property
+2. PATCH the database with `{"PropertyName": null}` to drop the property
+3. PATCH again to re-create the property with the desired colored options
+4. Loop the saved rows and PATCH each to restore its value
+
+Drop-and-recreate is the only path. Plan for the row-restore pass — a 50-row DB takes
+~20 seconds at the standard 3 req/s rate limit.
 
 ## API Setup Requirements
 
