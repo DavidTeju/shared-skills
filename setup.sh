@@ -149,6 +149,18 @@ HOOK_REGISTRATIONS=(
   "eslint-disable-blocker.sh:PreToolUse"
   "eslint-config-protector.sh:PreToolUse"
   "lint-feedback-loop.sh:PostToolUse"
+  "command-blocker.sh:PreToolUse:Bash"
+)
+
+# ═══════════════════════════════════════════════════════════
+# Hooks that were renamed or retired. setup.sh deletes their symlinks and
+# settings.json registrations so a rename propagates to every machine instead
+# of leaving a dangling symlink that makes the agent deny every shell command.
+# ═══════════════════════════════════════════════════════════
+RETIRED_HOOKS=(
+  "rm-rf-blocker.sh"        # generalized into command-blocker.sh
+  "rm-rf-blocker.test.sh"
+  "rm-rf-blocker.json"
 )
 
 register_hook() {
@@ -293,6 +305,26 @@ setup_local() {
       unregister_hook "$pa_settings" "\$CLAUDE_PROJECT_DIR/.claude/hooks/$filename"
     done
   fi
+
+  # ── Remove retired hooks ──
+  # A renamed hook leaves a dangling symlink behind. Both agents treat a failed
+  # preToolUse hook as a deny, so a leftover would block every shell command.
+  echo ""
+  echo "Retired hooks"
+  for filename in "${RETIRED_HOOKS[@]}"; do
+    for stale in "$user_hooks/$filename" "$HOME/.copilot/hooks/$filename"; do
+      if [[ -L "$stale" || -f "$stale" ]]; then
+        if $DRY_RUN; then
+          echo "  WOULD REMOVE $stale"
+        else
+          rm -f "$stale"
+          echo "  ✓ removed $stale"
+        fi
+      fi
+    done
+    unregister_hook "$user_settings" "~/.claude/hooks/$filename"
+    unregister_hook "$pa_settings" "\$CLAUDE_PROJECT_DIR/.claude/hooks/$filename"
+  done
 
   echo ""
   if $DRY_RUN; then

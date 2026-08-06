@@ -113,6 +113,55 @@ To preview what it would do: `bash install-readonly-gate.sh --dry-run` (or `.\in
 
 Unlike `settings.json`'s config which uses a simple allowlist, this is more intelligent. It's a two-phase bash classifier. Named tools (Read, Grep, Glob, etc.) are checked against an allowlist, but Bash commands go through a pipeline-aware parser that splits on `|`, `&&`, `;`, and `||`, then classifies each segment individually. It handles quoted strings, `$()` command substitutions, environment variable prefixes, dangerous flags on otherwise-safe commands (e.g. `find -exec`, `sed -i`, `awk system()`), output redirects vs. safe `/dev/null` redirects, and multi-word read patterns like `git log`, `gh pr list`, and `gog calendar events`. When in doubt, it defers to the normal permission prompt. The principle is: false negatives are safe, false positives are not.
 
+## Command Blocker Hook
+
+`hooks/user-level/command-blocker.sh` is a `preToolUse` hook that denies banned shell commands and
+tells the agent what to do instead. It is a **rule registry**, not a single-purpose blocker — shared
+plumbing parses the agent's command into individual invocations, and each rule inspects one.
+
+| Rule | Blocks | Tells the agent to |
+|------|--------|--------------------|
+| `rule_rm_rf` | recursive **and** force `rm` | use `trash` (macOS Trash is recoverable; `rm -rf` is not) |
+| `rule_git_blind_staging` | `git add -A/--all/./-u/*/:/`, `git stage` sweeps, `git commit -a/--all` | run `git status --short`, stage explicit paths, then **read** `git diff --staged` before committing |
+
+Blind staging is banned because the working tree is shared with the human and other agents: a sweep
+silently commits their uncommitted work, secrets, and scratch files, and no accurate commit message
+can be written for a diff nobody read.
+
+It runs on **both agents** from one script:
+
+| Agent | Config | Payload dialect |
+|-------|--------|-----------------|
+| Claude Code | `~/.claude/settings.json` → `PreToolUse`, matcher `Bash` | PascalCase (`tool_name` / `tool_input`) |
+| Copilot CLI | `~/.copilot/hooks/command-blocker.json` → `preToolUse`, matcher `bash\|shell` | camelCase (`toolName` / `toolArgs`) |
+
+The script reads either payload shape and emits a deny in both dialects at once — top-level
+`permissionDecision` for Copilot, nested `hookSpecificOutput` for Claude Code.
+
+**Detection** tokenizes each line with `shlex` and only flags commands in *command position*, so
+quoted mentions are left alone. Heredoc bodies are stripped before parsing — they are data, so a
+commit message or doc that quotes a banned command does not trip a rule (`<<<` here-strings are not
+heredocs and are left intact). It sees through chaining (`&&`, `;`, `|`, newlines), absolute paths
+(`/bin/rm`, `/usr/bin/git`), env prefixes (`FOO=1 …`), wrappers (`sudo`, `xargs`, `env`, `nohup`, …),
+and git's global options (`git -C /repo add -A`). It does **not** flag `rm -f`, `rm -r`, `npx rimraf`,
+`git add <path>`, `git add -p`, `git commit -m`, `git submodule add`, or `grep -r 'rm -rf' .`.
+
+It always exits `0`. Copilot treats a non-zero exit from a `preToolUse` command hook as a deny, so a
+crash in this script must not block unrelated tool calls. **That guarantee covers runtime errors
+only** — a bash *syntax* error stops the script before `exit 0` and denies every shell command on the
+machine. The Python payload is assigned inside single quotes, so it must never contain a literal
+apostrophe (use `\x27`); the test suite runs `bash -n` first so this fails in tests instead of in
+production.
+
+**Adding a rule:** add cases to `command-blocker.test.sh` first and watch them fail, then write a
+`rule_*(base, args) -> str | None` function and append it to `RULES`.
+
+**Renaming a hook:** add the old filename to `RETIRED_HOOKS` in `setup.sh`. A dangling symlink from a
+rename makes the hook error, and an erroring `preToolUse` hook denies *every* shell command. Agent
+sessions cache hook config at startup, so restart running sessions after a rename.
+
+Install: `./setup.sh local`. Tests: `bash hooks/user-level/command-blocker.test.sh -v` (202 cases).
+
 ## Project-level hooks
 
 Unlike the user-level hooks above (symlinked into `~/.claude/hooks/` for every project),

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "bash|shell",
+        "bash": "\"$HOME/.claude/hooks/command-blocker.sh\"",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
