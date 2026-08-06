@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Register a hook command in a Claude Code settings.json file.
 
-Usage: register_hook.py <settings_file> <event_type> <hook_command>
+Usage: register_hook.py <settings_file> <event_type> <hook_command> [matcher]
 
-Idempotent — won't add duplicates. Creates the file if it doesn't exist.
+`matcher` defaults to "" (every tool). Idempotent — won't add duplicates.
+Creates the file if it doesn't exist.
 """
 
 import json
@@ -12,11 +13,15 @@ import sys
 
 
 def main():
-    if len(sys.argv) != 4:
-        print(f"Usage: {sys.argv[0]} <settings_file> <event_type> <hook_command>", file=sys.stderr)
+    if len(sys.argv) not in (4, 5):
+        print(
+            f"Usage: {sys.argv[0]} <settings_file> <event_type> <hook_command> [matcher]",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     settings_file, event_type, hook_command = sys.argv[1], sys.argv[2], sys.argv[3]
+    matcher = sys.argv[4] if len(sys.argv) == 5 else ""
 
     settings = {}
     if os.path.exists(settings_file):
@@ -36,7 +41,7 @@ def main():
                 return  # Already registered
 
     event_hooks.append({
-        "matcher": "",
+        "matcher": matcher,
         "hooks": [{"type": "command", "command": hook_command}],
     })
 

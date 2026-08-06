@@ -19,7 +19,7 @@ DRY_RUN=false
 # ═══════════════════════════════════════════════════════════
 
 # ── User-level: loaded in ALL Claude Code projects ──
-# (~/.claude/skills/)
+# (~/.claude/skills/ and ~/.copilot/skills/)
 USER_SKILLS=(
   # General engineering patterns
   ai-agent-debugging-guide
@@ -142,7 +142,7 @@ symlink_skill() {
 # ═══════════════════════════════════════════════════════════
 # Hook registration in settings.json
 # Maps hook files to their event types for auto-registration.
-# Format: "filename:EventType"
+# Format: "filename:EventType" or "filename:EventType:matcher"
 # ═══════════════════════════════════════════════════════════
 HOOK_REGISTRATIONS=(
   "readonly-gate.sh:PreToolUse"
@@ -155,13 +155,14 @@ register_hook() {
   local settings_file="$1"
   local event_type="$2"
   local hook_command="$3"
+  local matcher="${4:-}"
 
   if $DRY_RUN; then
     echo "  WOULD REGISTER $event_type → $hook_command in $settings_file"
     return
   fi
 
-  python3 "$SCRIPT_DIR/scripts/register_hook.py" "$settings_file" "$event_type" "$hook_command"
+  python3 "$SCRIPT_DIR/scripts/register_hook.py" "$settings_file" "$event_type" "$hook_command" "$matcher"
 }
 
 unregister_hook() {
@@ -213,6 +214,16 @@ setup_local() {
     symlink_skill "$skill" "$claude_user"
   done
 
+  # ── Copilot CLI reads user skills from ~/.copilot/skills/ ──
+  # (project skills are shared via .claude/skills/, so only user-level needs mirroring)
+  local copilot_user="$HOME/.copilot/skills"
+  mkdir -p "$copilot_user"
+  echo ""
+  echo "User-level skills (Copilot CLI) → $copilot_user"
+  for skill in "${USER_SKILLS[@]}"; do
+    symlink_skill "$skill" "$copilot_user"
+  done
+
   # ── Project-specific skills (only if the project exists) ──
   local claude_pa="$HOME/projects/personal_assistant_claude/.claude/skills"
   if [[ -d "$HOME/projects/personal_assistant_claude" ]]; then
@@ -251,13 +262,27 @@ setup_local() {
   echo "Hook registration → $user_settings"
   for entry in "${HOOK_REGISTRATIONS[@]}"; do
     local filename="${entry%%:*}"
-    local event="${entry##*:}"
+    local rest="${entry#*:}"
+    local event="${rest%%:*}"
+    local matcher=""
+    [[ "$rest" == *:* ]] && matcher="${rest#*:}"
     local cmd="~/.claude/hooks/$filename"
     if [[ -L "$user_hooks/$filename" || -f "$user_hooks/$filename" ]]; then
-      register_hook "$user_settings" "$event" "$cmd"
-      echo "  ✓ $event → $cmd"
+      register_hook "$user_settings" "$event" "$cmd" "$matcher"
+      echo "  ✓ $event → $cmd${matcher:+ (matcher: $matcher)}"
     fi
   done
+
+  # ── Copilot CLI hooks (JSON configs in ~/.copilot/hooks/) ──
+  local copilot_hooks="$HOME/.copilot/hooks"
+  if [[ -d "$HOME/.copilot" && -d "$HOOKS_DIR/copilot" ]]; then
+    mkdir -p "$copilot_hooks"
+    echo ""
+    echo "Copilot CLI hooks → $copilot_hooks"
+    for f in "$HOOKS_DIR"/copilot/*.json; do
+      [[ -f "$f" ]] && symlink_hook "$f" "$copilot_hooks"
+    done
+  fi
 
   # ── Clean stale project-level hook registrations ──
   # When hooks move from project to user level, remove old entries.

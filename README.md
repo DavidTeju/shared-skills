@@ -7,6 +7,7 @@ All Claude Code / OpenClaw skills in one place. Symlinked into projects via `set
 ```
 skills/           # Skill definitions (SKILL.md per skill)
 hooks/user-level/ # Claude Code hooks (symlinked to ~/.claude/hooks/)
+hooks/copilot/    # Copilot CLI hook configs (symlinked to ~/.copilot/hooks/)
 project-hooks/    # Project-level hook systems (installed per-repo, not symlinked)
 scripts/          # Helper scripts used by setup.sh
 setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
@@ -15,7 +16,7 @@ setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
 ## Setup
 
 ```bash
-# Local (Claude Code) — symlinks skills + hooks, registers hooks in settings.json
+# Local (Claude Code + Copilot CLI) — symlinks skills + hooks, registers hooks in settings.json
 ./setup.sh local
 
 # Preview what would change
@@ -28,6 +29,10 @@ setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
 ## Skill inventory
 
 ### User-level (all projects)
+
+Symlinked into **both** `~/.claude/skills/` (Claude Code) and `~/.copilot/skills/`
+(Copilot CLI — it does not read `~/.claude/skills/`). Project-level skills need no
+mirror: Copilot CLI reads `.claude/skills/` directly.
 
 | Skill | Category |
 |-------|----------|
