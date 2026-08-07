@@ -204,6 +204,36 @@ beeper chats retrieve --chat-id "$CHAT_ID"
 
 **`##` (iMessage):** Handled automatically by the wrapper. Just pass the raw chat ID.
 
+## Cross-checking against chat.db (ground truth for iMessage)
+
+Beeper and `~/Library/Messages/chat.db` **disagree in both directions** — neither is a
+strict superset. Measured Aug 6 2026:
+
+| Contact | chat.db | Beeper |
+| ------- | ------- | ------ |
+| Ekta | 1154 | 957 |
+| Yosif | 2923 | 2018 + 93 + 5 (**3 separate chats**) |
+| Quinn | 1137 | **1354** |
+| Gabby climbing | 71 | **78** |
+
+Two causes, both verified:
+
+1. **Beeper splits one person across multiple chats by service** (iMessage vs SMS vs RCS).
+   Yosif has 3 chats, Ezra Ford has 2. **Reading a single chat can silently miss messages** —
+   always check whether `chats search` returned more than one chat for the same person and
+   sum them.
+2. Beeper counts tapbacks/events differently, so raw totals never line up exactly.
+
+**Beeper is not laggy.** A thread that showed 2 messages and later showed 12 had simply
+received 10 new messages in between — verified against chat.db timestamps. Don't assume
+missing messages mean stale sync; check the timestamps first.
+
+For authoritative iMessage/SMS history (e.g. "have I *ever* messaged this number?"),
+query chat.db directly — see the `macos-messages-contacts-access` skill. Full Disk Access
+is already granted on this machine.
+
+
+
 ## Gotchas
 
 - **Wrapper path:** it is `<repo-root>/scripts/beeper`, not `.claude/skills/beeper/scripts/beeper`. Bare `beeper` is a zsh alias that only resolves in interactive shells — agents on non-interactive bash must use the explicit path.
