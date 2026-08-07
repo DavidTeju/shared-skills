@@ -150,12 +150,44 @@ my $AWK_PIPE_PATTERN  = qr/\|\s*\\?"([^"\\]+)/;
 my $SED_SEGMENT_WRITE = qr/(?:-f\s|\bw\s+\/|['"][0-9]*e\s|\/e['"]|\/e\s|\/e$)/;
 my $SORT_WRITE_FLAG   = qr/\s-o(?:\s|$)/;
 my $LESS_WRITE_FLAG   = qr/(?:\s-o(?:\s|$)|\+!)/;
+my $FD_EXEC_FLAG      = qr/\s-[xX](?:\s|$)/;
+my $RG_EXEC_FLAG      = qr/\s--pre(?:=|\s|$)/;
+my $TREE_WRITE_FLAG   = qr/\s-o(?:\s|$)/;
+my $MAN_EXEC_FLAG     = qr/(?:\s-(?:P|H)(?:\s|$)|\s--(?:pager|htmlpager)(?:=|\s|$))/;
+my $FZF_EXEC_BIND     = qr/\s--bind(?:=|\s).*(?:execute(?:-silent)?|become)\s*\(/;
+my $BAT_PAGER_FLAG    = qr/\s--pager(?:=|\s|$)/;
+my $BASE64_WRITE_FLAG = qr/\s(?:-o|--output)(?:=|\s|$)/;
+my $SYSCTL_WRITE      = qr/^\s*sysctl\s+\S+=\S+/;
+my $SCUTIL_WRITE      = qr/^\s*scutil\s+(?:--set|--renew|--allow-new-interfaces)\b/;
+my $IFCONFIG_WRITE    = qr/\b(?:up|down|alias|-alias|add|delete|create|destroy|mtu|netmask|broadcast|lladdr|arp|-arp|promisc|-promisc)\b/;
+my $XCODE_SELECT_WRITE = qr/^\s*xcode-select\s+(?:--switch|--reset)\b/;
+my $DISKUTIL_WRITE    = qr/^\s*diskutil\s+(?:unmount|unmountDisk|mount|mountDisk|eject|rename|erase|repair|partitionDisk|splitPartition|mergePartitions)\b/;
 
 # ── Multi-word read patterns ──
 # Compound commands (git log, gh pr list, etc.) that are read-only.
 
-my $GIT_READ = qr/^\s*git\s+(?:log|status|diff|branch|show|remote|rev-parse|describe
+my $GIT_READ = qr/^\s*git\s+(?:log|status|diff|show|rev-parse|describe
                                |shortlog|blame|ls-files|ls-tree|config\s+--get)/x;
+
+my $GIT_BRANCH_READ = qr/
+    ^\s*git\s+branch
+    (?:
+        \s*$
+      | \s+(?:-a|-r|--all|--remotes|--show-current)\s*$
+      | \s+--(?:list|merged|no-merged|contains|no-contains|points-at)\b.*
+      | \s+--(?:format|sort|column|color)\b.*
+    )
+/x;
+
+my $GIT_REMOTE_READ = qr/
+    ^\s*git\s+remote
+    (?:
+        \s*$
+      | \s+-v\b.*
+      | \s+show\b.*
+      | \s+get-url\b.*
+    )
+/x;
 
 my $GOG_READ = qr/^\s*gog\s+(?:calendar|contacts|gmail|drive|sheets|docs)\s+
                               (?:events|list|get|search|read|view|messages\s+search|cat|export|metadata)/x;
@@ -187,13 +219,15 @@ my $PLAYWRIGHT_READ = qr/^\s*(?:npx\s+)?playwright-cli\s+(?:-s=[^\s]+\s+)?
                                    |sessionstorage-(?:list|get)|route-list)
                                 (?:\s|$)/x;
 
-my @MULTI_WORD_READ = ($GIT_READ, $GOG_READ, $BEEPER_READ, $GH_READ, $DOCKER_READ, $PKG_READ, $PLAYWRIGHT_READ);
+my @MULTI_WORD_READ = ($GIT_READ, $GIT_BRANCH_READ, $GIT_REMOTE_READ, $GOG_READ, $BEEPER_READ, $GH_READ, $DOCKER_READ, $PKG_READ, $PLAYWRIGHT_READ);
 
 # ── Git-specific write checks ──
-# These catch write operations hiding inside "git read" commands.
-my $GIT_OUTPUT_FLAG  = qr/--output|--ext-diff/;
-my $GIT_REMOTE_WRITE = qr/remote\s+(?:remove|set-url|add|rename|prune)/;
-my $GIT_BRANCH_WRITE = qr/branch\s+(?:--move|--set-upstream|-[muM](?:\s|$))/;
+# These catch exec/write behavior hiding inside otherwise-readonly git commands.
+my $GIT_OUTPUT_FLAG  = qr/(?:--output(?:=|\s|$)|--ext-diff(?:\s|$)|(?:^|\s)--textconv(?:\s|$))/;
+my $GIT_REMOTE_WRITE = qr/\bremote\s+(?:remove|set-url|add|rename|prune|set-head|set-branches|update)\b/;
+my $GIT_BRANCH_WRITE = qr/\bbranch\s+(?:--(?:move|copy|force|delete|track|create-reflog|edit-description|set-upstream(?:-to)?|unset-upstream)|-[dDmMcCuUMtTfFC](?:\s|$))/;
+my $ENV_EXEC_VARS    = qr/\b(?:PAGER|GIT_PAGER|GIT_EXTERNAL_DIFF|GIT_TRACE)=/;
+my $ENV_GIT_CONTEXT_VARS = qr/\b(?:GIT_CONFIG_COUNT|GIT_CONFIG_KEY_\d+|GIT_CONFIG_VALUE_\d+|GIT_CONFIG_GLOBAL|HOME|XDG_CONFIG_HOME|GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE)=/;
 
 # ── gh api special handling ──
 my $GH_API_READ         = qr/^\s*gh\s+api\s/;
@@ -238,6 +272,7 @@ my $CMD_SUB_RE     = qr/\$\([^)]+\)?/;
 # Check whether a single command (no pipes/chains) is read-only.
 sub is_cmd_readonly {
     my ($cmd) = @_;
+    my $raw_cmd = $cmd;
     $cmd =~ s/^\s+|\s+$//g;
     return 1 if $cmd eq "";
 
@@ -248,6 +283,13 @@ sub is_cmd_readonly {
     }
     $cmd =~ s/^\s+|\s+$//g;
     return 1 if $cmd eq "";
+
+    # Simple env wrappers ("env FOO=1 git status") are stripped above, so keep
+    # checking the original command for dangerous env-based exec/config injection.
+    if ($raw_cmd =~ /^\s*env\b/) {
+        return 0 if $raw_cmd =~ $ENV_EXEC_VARS;
+        return 0 if $cmd =~ /^\s*git\b/ && $raw_cmd =~ $ENV_GIT_CONTEXT_VARS;
+    }
 
     my ($word) = split(/\s+/, $cmd, 2);
 
@@ -272,13 +314,29 @@ sub is_cmd_readonly {
         return 0 if $word eq "sed"  && $cmd =~ $SED_SEGMENT_WRITE;
         return 0 if $word eq "sort" && $cmd =~ $SORT_WRITE_FLAG;
         return 0 if $word eq "less" && $cmd =~ $LESS_WRITE_FLAG;
+        return 0 if $word eq "fd"   && $cmd =~ $FD_EXEC_FLAG;
+        return 0 if $word eq "rg"   && $cmd =~ $RG_EXEC_FLAG;
+        return 0 if $word eq "tree" && $cmd =~ $TREE_WRITE_FLAG;
+        return 0 if $word eq "man"  && $cmd =~ $MAN_EXEC_FLAG;
+        return 0 if $word eq "fzf"  && $cmd =~ $FZF_EXEC_BIND;
+        return 0 if $word eq "bat"  && $cmd =~ $BAT_PAGER_FLAG;
+        return 0 if $word eq "base64" && $cmd =~ $BASE64_WRITE_FLAG;
+        return 0 if $word eq "sysctl" && $cmd =~ $SYSCTL_WRITE;
+        return 0 if $word eq "scutil" && $cmd =~ $SCUTIL_WRITE;
+        return 0 if $word eq "ifconfig" && $cmd =~ $IFCONFIG_WRITE;
+        return 0 if $word eq "xcode-select" && $cmd =~ $XCODE_SELECT_WRITE;
+        return 0 if $word eq "diskutil" && $cmd =~ $DISKUTIL_WRITE;
 
         # env: bare "env" or "env VAR=val" is readonly, but wrapping a
         # command (env FOO=1 rm -rf /) needs recursive checking.
         if ($word eq "env") {
             (my $inner = $cmd) =~ s/^env(?:\s+(?:-[a-zA-Z]+|--[a-zA-Z-]+))*\s*//;
             $inner =~ s/$STRIP_ENV_VARS//;
-            return 0 if $inner ne "" && !is_cmd_readonly($inner);
+            $inner =~ s/^\s+|\s+$//g;
+            return 1 if $inner eq "";
+            return 0 if $cmd =~ $ENV_EXEC_VARS;
+            return 0 if $inner =~ /^\s*git\b/ && $cmd =~ $ENV_GIT_CONTEXT_VARS;
+            return 0 if !is_cmd_readonly($inner);
         }
 
         # command: "command -v git" is readonly (lookup). Otherwise it wraps
@@ -442,11 +500,17 @@ sub classify_bash {
         next if $s eq "";
 
         # Strip command/env prefix wrapper.
+        my $raw_segment = $s;
         if ($s =~ $ENV_CMD_PREFIX) {
             $s =~ s/$STRIP_PREFIX//;
             $s =~ s/$STRIP_ENV_VARS//;
         }
         next if $s eq "";
+
+        if ($raw_segment =~ /^\s*env\b/) {
+            return 0 if $raw_segment =~ $ENV_EXEC_VARS;
+            return 0 if $s =~ /^\s*git\b/ && $raw_segment =~ $ENV_GIT_CONTEXT_VARS;
+        }
 
         # Check whether this segment is read-only.
         my $is_ro = is_cmd_readonly($s);
