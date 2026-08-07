@@ -33,7 +33,7 @@ $effect(() => { square = num * num; });
 - `$derived` takes an expression. Use `$derived.by(() => ...)` for complex logic.
 - Derived values are writable (assignable like `$state`), but re-evaluate when deps change.
 
-### $props
+### $props and $bindable
 
 Props can change at any time. Anything derived from props needs `$derived`:
 
@@ -43,6 +43,19 @@ let color = $derived(type === 'danger' ? 'red' : 'green');
 
 // Wrong — color is computed once and never updates
 let color = type === 'danger' ? 'red' : 'green';
+```
+
+Use `$bindable` for two-way parent-child state sync instead of effects that call parent callbacks:
+
+```svelte
+<!-- Child -->
+<script>
+  let { value = $bindable() } = $props();
+</script>
+<input bind:value />
+
+<!-- Parent -->
+<Child bind:value={name} />
 ```
 
 ### $inspect.trace
@@ -55,17 +68,55 @@ Debug reactivity issues by adding `$inspect.trace(label)` as the first line in `
 
 **$effect is an escape hatch. Use it minimally.**
 
+**Red flag: if your `$effect` writes to `$state`, it's almost certainly wrong.** It's either a `$derived` in disguise or logic that belongs in an event handler.
+
 ### When NOT to use $effect
 
 | Instead of $effect... | Use this |
 |---|---|
-| Sync state to external lib (D3) | `{@attach ...}` |
+| Compute a value from state | `$derived` / `$derived.by` |
+| Expensive computation that depends on state | `$derived.by` (Svelte's equivalent of `useMemo`) |
 | Respond to user interaction | Event handler or function binding |
-| Compute a value from state | `$derived` |
+| Send a request on form submit | Event handler (`onsubmit`) |
+| Notify parent of state change | Call callback prop directly in the event handler, or use `$bindable` |
+| Sync two pieces of state | `$derived` + function binding (not two competing effects) |
+| Chain of effects triggering each other | Compute everything in a single event handler or use `$derived` |
+| Reset component state when a value changes | `{#key value}` block (see below) |
+| Fetch data | SvelteKit `load` function, not `$effect` |
+| Sync state to external lib (D3, chart) | `{@attach ...}` |
 | Debug reactive values | `$inspect` |
 | Observe external data | `createSubscriber` |
 
 Never wrap effect contents in `if (browser) {...}` — effects already skip SSR.
+
+### When TO use $effect
+
+$effect is correct when you need to synchronize with something **outside Svelte's reactive system**:
+
+- **DOM APIs** — canvas drawing, focus management, element measurement, third-party DOM libs (maps, editors)
+- **Timers/intervals** — `setInterval`/`setTimeout` with teardown (see cleanup pattern below)
+- **Non-Svelte event listeners** — `window`, `ResizeObserver`, `IntersectionObserver`, `WebSocket` (when `<svelte:window>` doesn't cover it)
+- **Browser APIs** — `document.title`, `localStorage` syncing, `navigator` APIs
+- **Analytics/logging** — fire-and-forget side effects that don't write back to state
+
+### $effect Cleanup
+
+Return a function from `$effect` for teardown. Svelte calls it before re-running and on destroy:
+
+```js
+$effect(() => {
+  const id = setInterval(() => tick(), delay);
+  return () => clearInterval(id);
+});
+```
+
+```js
+$effect(() => {
+  const observer = new ResizeObserver(entries => handleResize(entries));
+  observer.observe(element);
+  return () => observer.disconnect();
+});
+```
 
 ### Dependency Tracking
 
@@ -169,6 +220,22 @@ Always use keyed each blocks. Keys must uniquely identify items — never use in
 ```
 
 Skip destructuring when mutating items (e.g., `bind:value={item.count}`).
+
+---
+
+## Key Blocks
+
+Use `{#key}` to destroy and recreate content when a value changes — Svelte's equivalent of React's `key` prop for resetting component state:
+
+```svelte
+{#key userId}
+  <!-- EditProfile is fully destroyed and recreated when userId changes -->
+  <!-- All its internal $state resets — no $effect needed -->
+  <EditProfile {userId} />
+{/key}
+```
+
+Don't use `$effect` to manually reset multiple state variables when a prop changes. Wrap the component in `{#key}` instead.
 
 ---
 
