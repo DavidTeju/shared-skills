@@ -86,6 +86,7 @@ PA_PROJECT_SKILLS=(
   beeper
   femi-calendar
   friend-finder
+  friend-finder-v2
   macos-messages-contacts-access
   message-review
   notion-style-matching
