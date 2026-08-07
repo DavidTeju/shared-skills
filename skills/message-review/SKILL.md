@@ -69,7 +69,7 @@ Appointments, RSVPs, deadlines mentioned in messages.
 
 ### Step 1: Fetch Recent Chats
 ```bash
-beeper chats search --inbox primary --limit 50 --format json
+beeper chats search --inbox primary --max-items 50 --format json
 # Filter out groups with 10+ participants from results
 ```
 
@@ -155,7 +155,7 @@ Create in Todo List database:
 ### "No messages found"
 - Ensure Beeper Desktop is running
 - Verify `BEEPER_ACCESS_TOKEN` is set
-- Test: `beeper chats list --limit 1 --format json`
+- Test: `beeper chats list --max-items 1 --format json`
 
 ### Contact resolution fails
 - Grant Automation permission to Terminal/VS Code for Contacts app

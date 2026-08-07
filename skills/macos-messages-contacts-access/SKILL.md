@@ -153,7 +153,7 @@ osascript -e 'tell application "Messages" to get name of every chat' 2>&1 | head
 Should return chat names (or "missing value" for unnamed chats).
 
 **For Beeper CLI:**
-`beeper-desktop-cli chats search --query "test" --limit 1 --format json`
+`beeper-desktop-cli chats search --query "test" --max-items 1 --format json`
 
 **For Full Disk Access:**
 ```bash
@@ -186,7 +186,7 @@ end tell
 
 **Using Beeper CLI (preferred for rich data):**
 ```bash
-beeper-desktop-cli messages search --query "lunch" --sender others --limit 20 --format json
+beeper-desktop-cli messages search --query "lunch" --sender others --max-items 20 --format json
 ```
 
 ## Notes

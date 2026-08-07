@@ -48,7 +48,7 @@ beeper chats search --query "dinner" --type group
 
 ```bash
 # By inbox type
-beeper chats search --inbox primary --limit 20
+beeper chats search --inbox primary --max-items 20
 
 # Unread only
 beeper chats search --unread-only true
@@ -206,4 +206,5 @@ beeper chats retrieve --chat-id "$CHAT_ID"
 - **Don't pass `--scope` to `chats search`** unless you specifically want to restrict results. Without it, the wrapper searches titles + participants + reverse phone lookup automatically. The raw CLI's default scope is unreliable.
 - `beeper messages search` searches message **content**. `beeper chats search` searches chat **titles/participants**.
 - Beeper Desktop must be running locally — the CLI hits `localhost:23373`.
+- **`--limit` is NOT a result cap** — it's a page size (how many per API request). Use `--max-items` to cap total results. `--limit 5` will paginate through ALL results in batches of 5, never terminating. `--max-items 5` returns exactly 5 results and stops.
 - `--debug` flag shows raw HTTP requests/responses for troubleshooting.
