@@ -1,7 +1,7 @@
 ---
 name: svelte-best-practices
-description: Svelte 5 best practices including runes ($state, $derived, $effect), dependency tracking patterns, ESLint configuration, and component patterns
-user-invocable: false
+description: Svelte 5 best practices including runes ($state, $derived, $effect), dependency tracking patterns, global/shared state, SSR safety, ESLint configuration, and component patterns
+user-invocable: true
 ---
 
 # Svelte 5 Best Practices

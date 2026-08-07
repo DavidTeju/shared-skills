@@ -1,7 +1,7 @@
 ---
 name: typescript-best-practices
 description: TypeScript development best practices including type system, generics, utility types, configuration, and patterns for React, Node.js, and full-stack applications
-user-invocable: false
+user-invocable: true
 ---
 
 # TypeScript Best Practices
