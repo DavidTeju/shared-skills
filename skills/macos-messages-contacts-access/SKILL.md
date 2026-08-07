@@ -78,17 +78,67 @@ If Beeper Desktop is running locally:
 - CLI: `beeper-desktop-cli` (see beeper skill for full command reference)
 - Requires `BEEPER_ACCESS_TOKEN` env var
 
-### Option 3: Full Disk Access (Direct Database)
+### Option 3: Full Disk Access (Direct Database) — ALREADY GRANTED on this machine
 
-If you need direct SQLite access:
+**Status (verified Aug 6, 2026): direct `sqlite3 ~/Library/Messages/chat.db` works.**
+200,374 messages / 3,597 handles readable. Don't assume "Operation not permitted" — try it
+first. chat.db is the **ground truth** for iMessage/SMS/RCS, so use it to answer
+"have I *ever* messaged this number?" (Beeper can disagree — see the `beeper` skill).
 
-1. Open **System Settings** → **Privacy & Security** → **Full Disk Access**
-2. Click **+** and add your terminal app (Terminal.app, iTerm, VS Code, etc.)
-3. Restart the terminal completely
-4. Now you can directly query:
-   ```bash
-   sqlite3 ~/Library/Messages/chat.db "SELECT * FROM message LIMIT 10;"
-   ```
+If access is ever revoked, re-grant via System Settings → Privacy & Security → Full Disk
+Access, add the terminal app, and restart it completely.
+
+#### ⚠️ The `text` column is usually EMPTY — text lives in `attributedBody`
+
+The single biggest trap when querying chat.db. On modern macOS, message text is stored as a
+`typedstream` NSAttributedString blob in `attributedBody`, and `text` is NULL. Measured on a
+real thread: **11 of 12 messages had an empty `text` column; all 12 had `attributedBody`.**
+
+A naive `SELECT text FROM message` makes a live conversation look like a wall of blanks and
+will lead you to conclude someone never replied. Always fall back to `attributedBody`:
+
+```python
+import sqlite3, os
+
+def decode(body):
+    """Extract plain text from a chat.db attributedBody typedstream blob."""
+    if not body:
+        return None
+    try:
+        i = body.index(b'NSString')
+    except ValueError:
+        return None
+    s = body[i + len(b'NSString'):]
+    j = s.find(b'\x01\x94\x84\x01+')
+    s = s[j + 5:] if j != -1 else s[5:]
+    if not s:
+        return None
+    n = s[0]
+    if n == 0x81:                      # 2-byte length prefix for longer strings
+        n = int.from_bytes(s[1:3], 'little'); s = s[3:]
+    else:
+        s = s[1:]
+    return s[:n].decode('utf-8', errors='replace')
+
+db = sqlite3.connect(os.path.expanduser("~/Library/Messages/chat.db"))
+rows = db.execute("""
+    SELECT datetime(m.date/1000000000 + 978307200,'unixepoch','localtime'),
+           m.is_from_me, m.text, m.attributedBody, m.associated_message_type
+    FROM message m JOIN handle h ON m.handle_id = h.ROWID
+    WHERE h.id = ? ORDER BY m.date""", ('+15555551234',)).fetchall()
+
+for ts, is_me, text, body, amt in rows:
+    print(ts, 'ME' if is_me else 'THEM',
+          'tapback' if amt else 'msg',
+          text or decode(body) or '<undecoded>')
+```
+
+Notes:
+- Timestamps are Apple epoch nanoseconds: `date/1000000000 + 978307200` → Unix.
+- `associated_message_type != 0` means it's a tapback/reaction, not a real message.
+- Match numbers with `WHERE h.id LIKE '%4098011%'` to be formatting-agnostic.
+- **Sanity-check any "no results" search against a number you know has messages** before
+  concluding the history is genuinely absent — an empty result is often a broken query.
 
 ## Writing to Contacts (not just reading)
 
