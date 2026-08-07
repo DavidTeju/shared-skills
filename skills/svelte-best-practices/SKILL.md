@@ -280,11 +280,108 @@ Prefer CSS custom properties. Fall back to `:global` only when necessary:
 
 ---
 
-## Context
+## Global & Shared State
 
-Prefer context over shared module state. Module-level state leaks between users during SSR.
+### The Module Boundary Problem
 
-Use `createContext` over `setContext`/`getContext` for type safety.
+`$state` reactivity does not cross module boundaries on raw exports. Importing a bare `$state` variable freezes its value — the importer gets a static snapshot, not a live binding:
+
+```ts
+// counter.svelte.ts
+let count = $state(0);
+export { count }; // BUG: importers see 0 forever
+```
+
+For state to remain reactive across modules, it must be enclosed in a **closure** (getter/setter, object property, or class field).
+
+### Cross-Module State Patterns (Ranked)
+
+**1. `$state` object** — simplest, recommended for most cases:
+
+```ts
+export const counter = $state({ value: 0 });
+```
+
+Svelte wraps the object in a Proxy, so property mutations are reactive. Cannot reassign the object itself (`counter = { value: 2 }` won't propagate).
+
+**2. Class with `$state` fields** — better V8 optimization, scales to complex state:
+
+```ts
+class Counter {
+  value = $state(0);
+  increment() { this.value++; }
+}
+export const counter = new Counter();
+```
+
+**3. Getter/setter functions** — explicit, no proxy overhead:
+
+```ts
+let count = $state(0);
+export function getCount() { return count; }
+export function setCount(v: number) { count = v; }
+```
+
+**4. Object with property accessors** — cleaner call-site than functions:
+
+```ts
+let count = $state(0);
+export const counter = {
+  get value() { return count; },
+  set value(v) { count = v; }
+};
+```
+
+### SSR Safety: Why Module State Is Dangerous
+
+Module-level state is a **singleton** — one instance shared across all requests on the server. This causes:
+
+- **Cross-request pollution**: Request A's state bleeds into Request B.
+- **Async race conditions**: Request 1 sets user, starts an async fetch. Request 2 overwrites user. Request 1's fetch resolves with Request 2's context.
+
+### Safe Patterns for Isomorphic Apps
+
+**Server-side — use `event.locals`** (request-scoped, no leakage):
+
+```ts
+// hooks.server.ts
+export async function handle({ event, resolve }) {
+  const cookie = event.cookies.get('user');
+  if (cookie) event.locals.user = await fetchUser(cookie);
+  return resolve(event);
+}
+```
+
+**Client-side — use context with `$state`** (fresh per component tree):
+
+```ts
+// notification-context.svelte.ts
+import { getContext, setContext } from 'svelte';
+
+const KEY = Symbol();
+
+export function setNotifications(initial: string[]) {
+  return setContext(KEY, $state(initial));
+}
+
+export function getNotifications() {
+  return getContext<string[]>(KEY);
+}
+```
+
+```svelte
+<!-- +layout.svelte -->
+<script>
+  import { setNotifications } from '$lib/notification-context.svelte.ts';
+  const { children } = $props();
+  setNotifications([]);
+</script>
+{@render children()}
+```
+
+Context instantiates fresh per request on the server and per component tree on the client — no cross-request pollution.
+
+Use `createContext` over raw `setContext`/`getContext` for type safety when available.
 
 ---
 
