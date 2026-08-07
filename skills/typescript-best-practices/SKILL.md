@@ -94,6 +94,28 @@ interface Config {
 }
 ```
 
+### Don't Mix `?` with `| null`
+
+Combining optional (`?`) and nullable (`| null`) creates three absence states — `undefined`, `null`, and missing — forcing consumers to check for both. Pick one representation for "no value."
+
+```ts
+// Don't — three states for "no error"
+interface Result {
+    error?: string | null;  // undefined, null, or string
+}
+
+// Do — pick one
+interface Result {
+    error?: string;         // optional: absence = undefined
+}
+// or
+interface Result {
+    error: string | null;   // required but nullable: absence = null
+}
+```
+
+**When `?` + `| null` is justified:** Partial update APIs and ORM types (e.g., Prisma) where `undefined` means "don't touch this field" and `null` means "clear it." JSON serialization also distinguishes them — `undefined` properties are stripped, `null` survives. Outside these boundaries, it's accidental complexity.
+
 ## Utility Types
 
 ```ts
