@@ -45,6 +45,8 @@ Common triggers:
 
 ## Solution
 
+Both phases are essential for a successful swarm research approach. You must complete both phases to achieve the best results. Skipping phase 1 is never ever ever acceptable.
+
 ### Phase 1: Criteria Elicitation
 
 **Don't start researching. Start quizzing.**
