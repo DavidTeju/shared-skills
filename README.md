@@ -50,6 +50,7 @@ mirror: Copilot CLI reads `.claude/skills/` directly.
 | claudeception | Agent/orchestration |
 | code-review | Agent/orchestration |
 | ralph-wiggum-loop-setup | Agent/orchestration |
+| simplify | Agent/orchestration |
 | browser-tab-resource-investigation | macOS/system |
 | playwright-cli | macOS/system |
 | swift-macos-native-apis | macOS/system |

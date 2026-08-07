@@ -37,6 +37,7 @@ USER_SKILLS=(
   claudeception
   code-review
   ralph-wiggum-loop-setup
+  simplify
 
   # macOS / system
   browser-tab-resource-investigation
