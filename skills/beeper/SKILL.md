@@ -5,9 +5,13 @@ description: Cross-platform messaging CLI for Beeper Desktop. Access iMessage, W
 
 # beeper
 
-**Always use `beeper` (the wrapper at `scripts/beeper`), never `beeper-desktop-cli` directly.**
+**Always use the wrapper, never `beeper-desktop-cli` directly.**
 
-The wrapper enriches iMessage phone numbers with contact names, does smart chat search across all scopes, and auto-loads the access token. Implementation details: `scripts/README-beeper.md`.
+The wrapper lives at `/Users/davidtejuosho/projects/personal_assistant_claude/scripts/beeper` — that is the **repo root**, NOT this skill's directory. `.claude/skills/beeper/` contains only this SKILL.md; there is no `scripts/` inside it. Invoke it as `./scripts/beeper ...` from the repo root.
+
+`beeper` is a **zsh alias** (defined in `~/scripts/lib/aliases.sh`), not a binary on `$PATH`. It works fine in Femi's interactive terminal, but aliases do not load in non-interactive shells — so an **agent running commands through a non-interactive `/bin/bash` tool will get "command not found"** for a bare `beeper`. Agents must call the explicit path `./scripts/beeper` (or use `zsh -ic '...'`).
+
+The wrapper enriches iMessage phone numbers with contact names, does smart chat search across all scopes, and auto-loads the access token. Implementation details: `<repo-root>/scripts/README-beeper.md`.
 
 Requires Beeper Desktop running locally with API enabled (Settings > Developers).
 
@@ -202,6 +206,7 @@ beeper chats retrieve --chat-id "$CHAT_ID"
 
 ## Gotchas
 
+- **Wrapper path:** it is `<repo-root>/scripts/beeper`, not `.claude/skills/beeper/scripts/beeper`. Bare `beeper` is a zsh alias that only resolves in interactive shells — agents on non-interactive bash must use the explicit path.
 - `--query` is **literal token matching**, not semantic. Use single words ("dinner" not "dinner plans"). Multiple words = ALL must match.
 - **Don't pass `--scope` to `chats search`** unless you specifically want to restrict results. Without it, the wrapper searches titles + participants + reverse phone lookup automatically. The raw CLI's default scope is unreliable.
 - `beeper messages search` searches message **content**. `beeper chats search` searches chat **titles/participants**.
