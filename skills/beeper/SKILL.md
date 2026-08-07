@@ -234,6 +234,61 @@ is already granted on this machine.
 
 
 
+## Starting a NEW conversation (no existing chat)
+
+`chats create` exists (`--mode create|start`), so Beeper *can* open new chats — but check
+the target network first:
+
+**iMessage is readable but NOT a connected account.** `accounts list` returns only 6
+(matrix, facebookgo, instagramgo, linkedin, telegram, whatsapp). iMessage chats carry
+`accountID: imessage_*` and are fully readable, yet iMessage is absent from `accounts list`,
+so there's no valid `--account-id` to create an iMessage chat on. For a phone number with
+no existing thread, Beeper is a dead end.
+
+Use the macOS `sms:` URL scheme instead — it **stages an unsent draft** for review rather
+than sending:
+
+```bash
+python3 -c "
+import urllib.parse
+body = '''line one
+line two'''
+print('sms:+15555551234&body=' + urllib.parse.quote(body))
+"
+open "sms:+15555551234&body=<encoded>"
+```
+
+Verify it landed (and that nothing sent) by reading the draft back:
+
+```bash
+plutil -p ~/Library/Messages/Drafts/Pending/recipients.plist   # → the number
+python3 -c "
+import plistlib
+d=plistlib.load(open('$HOME/Library/Messages/Drafts/Pending/composition.plist','rb'))
+print(str(plistlib.loads(d['text']))[:600])"
+```
+
+⚠️ **`Drafts/Pending` is a single slot.** Opening a second new-conversation compose window
+clobbers the first draft. Stage one, let Femi send it, then stage the next.
+
+⚠️ **An empty `Drafts/Pending` does NOT mean staging failed.** The draft lives in memory
+until Messages flushes it, and it is *deleted the moment the message is sent*. Observed:
+a draft looked "missing" because Femi had already sent it seconds earlier from another
+Space. Before concluding a draft failed, check chat.db for a matching sent message.
+
+⚠️ Messages may open on a **different Space**, so `screencapture` can show an unrelated app.
+That is not evidence the draft failed — read the plist or chat.db instead.
+
+## Staging a draft in an EXISTING chat
+
+Prefer this over sending outright when Femi wants to review:
+
+```bash
+beeper focus --chat-id <chatId> --draft-text "..."
+```
+
+`messages send` transmits immediately — always confirm with Femi first.
+
 ## Gotchas
 
 - **Wrapper path:** it is `<repo-root>/scripts/beeper`, not `.claude/skills/beeper/scripts/beeper`. Bare `beeper` is a zsh alias that only resolves in interactive shells — agents on non-interactive bash must use the explicit path.
