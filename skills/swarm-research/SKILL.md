@@ -207,3 +207,17 @@ The pattern is working when:
 - The final report has a clear #1 recommendation with reasoning
 - Discarded options are documented (not lost)
 - The user can make a decision from the report without further research
+
+## Availability check (don't skip)
+
+Existence ≠ bookability. Before recommending any time-sensitive, capacity-limited, or
+ticketed option (events, watch parties, reservations, permits, tours, timed entries),
+**verify current availability**, not just that the thing exists. An agent confirming an
+event is happening is NOT the same as confirming you can still get in.
+
+- For anything ticketed/registered: check the actual ticket page for sold-out status.
+- Always surface a **free/walk-up or no-reservation alternative** as a fallback, because
+  the "best" option often sells out. Drop-in options are resilient to this failure.
+- Failure mode logged (Jul 2026): recommended a "register free tickets" watch party that
+  was already sold out. The fix — free walk-up fan zones — was strictly better and would
+  have been found by checking availability up front.
