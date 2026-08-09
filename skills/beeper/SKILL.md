@@ -293,6 +293,27 @@ beeper focus --chat-id <chatId> --draft-text "..."
 
 - **Wrapper path:** it is `<repo-root>/scripts/beeper`, not `.claude/skills/beeper/scripts/beeper`. Bare `beeper` is a zsh alias that only resolves in interactive shells — agents on non-interactive bash must use the explicit path.
 - `--query` is **literal token matching**, not semantic. Use single words ("dinner" not "dinner plans"). Multiple words = ALL must match.
+- **⚠️ An empty search result is usually YOUR bug, not a real absence.** Verified Aug 8 2026:
+  `chats search --query "Nishi"` **works** and returns her iMessage thread (title "Nishi Bhagat",
+  73 messages). It appeared to return nothing only because the calling script piped output through
+  `try: json.load(...) except: sys.exit()` — a bare `except` that **silently swallows errors,
+  timeouts, and rate-limit responses**. Looping many searches back-to-back triggers exactly those.
+  The same bug also hid Jane Nguyen's two live threads.
+  - **Never use a bare `except` when parsing wrapper output.** Print the raw text on parse failure
+    so an error is distinguishable from a genuine zero-result.
+  - **Space out bulk searches** (`sleep 3`) instead of looping them tightly.
+  - **Never report "no messages with X" from a single failed search.** Confirm against chat.db:
+
+    ```bash
+    sqlite3 ~/Library/Messages/chat.db "
+    SELECT h.id, COUNT(*), datetime(MAX(m.date)/1000000000+978307200,'unixepoch','localtime')
+    FROM message m JOIN handle h ON m.handle_id=h.ROWID
+    WHERE h.id LIKE '%4083269534%' GROUP BY h.id;"
+    ```
+
+  - `message.text` is often **NULL** on modern macOS — the body lives in the `attributedBody`
+    blob. Selecting only `text` yields blank rows that look like an empty thread. Decode
+    `attributedBody` instead.
 - **Don't pass `--scope` to `chats search`** unless you specifically want to restrict results. Without it, the wrapper searches titles + participants + reverse phone lookup automatically. The raw CLI's default scope is unreliable.
 - `beeper messages search` searches message **content**. `beeper chats search` searches chat **titles/participants**.
 - Beeper Desktop must be running locally — the CLI hits `localhost:23373`.
