@@ -137,6 +137,17 @@ Notes:
 - Timestamps are Apple epoch nanoseconds: `date/1000000000 + 978307200` → Unix.
 - `associated_message_type != 0` means it's a tapback/reaction, not a real message.
 - Match numbers with `WHERE h.id LIKE '%4098011%'` to be formatting-agnostic.
+- ⚠️ **`strftime('%s',...)` returns TEXT — you MUST `CAST(... AS INTEGER)`.** SQLite compares
+  TEXT and INTEGER by type class, not value, so an uncast comparison **silently returns zero
+  rows with no error**. Measured Aug 11 2026: a "messages since Saturday" query returned 0
+  when the true answer was **522**. Always write:
+
+  ```sql
+  WHERE m.date/1000000000 + 978307200 > CAST(strftime('%s','2026-08-08 12:00:00') AS INTEGER)
+  ```
+
+  Confirm any time-filtered query by also selecting `MAX(m.date)` unfiltered — if the newest
+  message is inside your window but your filter returns nothing, the cast is the bug.
 - **Sanity-check any "no results" search against a number you know has messages** before
   concluding the history is genuinely absent — an empty result is often a broken query.
 
