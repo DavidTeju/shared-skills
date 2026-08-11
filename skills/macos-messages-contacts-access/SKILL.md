@@ -185,12 +185,84 @@ EOF
 
 **Use `<repo-root>/scripts/save-contact`** rather than hand-rolling this. It is idempotent
 (updates instead of duplicating) and supports `--first --last --nickname --company --note
---birthday --phone --email --instagram --twitter --linkedin --dry-run`.
+--birthday --phone --email --address --instagram --twitter --linkedin --dry-run`.
 
 ```bash
 ./scripts/save-contact --first "Jane" --last "Doe" --phone "+15555551234" \
     --instagram janedoe --note "met at conference"
 ```
+
+⚠️ **Merge semantics are not uniform — this is the script's sharpest edge.**
+
+| Flag | Behaviour on an existing contact |
+| ---- | -------------------------------- |
+| `--note` | **Replaces** the entire note. Read the current note and re-send it, or you silently destroy everything already recorded. |
+| `--phone`, `--email`, `--address`, `--instagram`, … | **Append.** Re-running with the same value is a safe no-op, but a *changed* value is added *alongside* the old one. |
+| `--first`, `--last`, `--company`, `--nickname` | Overwrite that one field. |
+
+The asymmetry follows the underlying shapes — a note is a single string, while phones and
+addresses are lists that legitimately hold several values — but it reads as inconsistent and
+has caused real damage twice. Consequences to plan for:
+
+- Updating someone who **moved** leaves them filed under both cities, and a reader may pick up
+  the stale one. Delete it explicitly (see below).
+- Passing `--note` to add one detail **wipes the rest of the note.** Always read first:
+
+```bash
+osascript -e 'tell application "Contacts" to get note of (first person whose name is "Jane Doe")'
+```
+
+**Always read the contact back after writing** — `get (city of addresses of P)` returns *all*
+addresses, so duplicates show up immediately.
+
+Tests: `uv run --with pytest pytest tests/save_contact_test.py`
+
+### ⚠️ Never hand AppleScript a `date "YYYY-MM-DD"` string
+
+`date` coerces using the **system locale**, so on a US machine
+`date "2026-07-05"` silently evaluates to **October 7, 12173** — no error, just a
+garbage date written to the contact. Build the date from numeric components instead
+(this is what `save-contact --birthday` now does):
+
+```applescript
+set bday to current date
+set day of bday to 1          -- avoids month-overflow, e.g. Jan 31 -> Feb
+set year of bday to 2026
+set month of bday to 7
+set day of bday to 5
+set time of bday to 0
+```
+
+### Birthdays with no known year
+
+Apple's sentinel year is **1604**. Passing `--birthday MM-DD` uses it, and Contacts
+exports the result as `BDAY;X-APPLE-OMIT-YEAR=1604:1604-07-05`, displaying as a
+year-less birthday. 1604 is a leap year, so `02-29` parses correctly.
+
+Note that Contacts normalises stored birthdays to **12:00 PM**, not midnight; this is
+Contacts' own behaviour (it avoids the date shifting across timezones), not a bug.
+
+### Addresses
+
+`--address` accepts a comma-separated value and fills fields by part count:
+`"Seattle"` → city; `"Seattle, WA"` → city + state; `"1408 E Union St, Seattle, WA"` →
+street + city + state; add a fourth part for the zip. Prefix with `label=` to override
+the default `home` label.
+
+⚠️ **`--address` is additive, and idempotent only per-city.** The guard is
+`if not (exists (first address whose city is "X"))`, so a *different* city is appended as a
+second address rather than replacing the old one, and an existing entry for the *same* city is
+skipped entirely (leaving a missing `state` unfilled). When someone **moves**, delete the stale
+address explicitly — otherwise they end up filed in two cities and the wrong one may be read
+back first. Measured Aug 11 2026 on two contacts in one sitting.
+
+```bash
+osascript -e 'tell application "Contacts" to delete (first address of (first person whose id is "…") whose city is "Denver")' \
+          -e 'tell application "Contacts" to save'
+```
+
+Always read the result back — `get (city of addresses of P) & (state of addresses of P)`
+returns *all* addresses, so duplicates are immediately visible.
 
 ### Performance trap: never iterate people in AppleScript
 
