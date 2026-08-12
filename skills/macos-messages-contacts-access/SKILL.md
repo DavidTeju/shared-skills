@@ -197,7 +197,7 @@ EOF
 | Flag | Behaviour on an existing contact |
 | ---- | -------------------------------- |
 | `--note` | **Replaces** the entire note. Read the current note and re-send it, or you silently destroy everything already recorded. |
-| `--phone`, `--email`, `--address`, `--instagram`, … | **Append.** Re-running with the same value is a safe no-op, but a *changed* value is added *alongside* the old one. |
+| `--phone`, `--email`, `--address`, `--instagram`, … | **Append.** Re-running with the same value is a safe no-op, but a *changed* value is added *alongside* the old one. `--phone` compares on the last 10 digits, so the formatted form Contacts stores (`+1 (929) 837-0704`) matches a raw `+19298370704` rather than duplicating it. |
 | `--first`, `--last`, `--company`, `--nickname` | Overwrite that one field. |
 
 The asymmetry follows the underlying shapes — a note is a single string, while phones and
