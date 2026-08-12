@@ -204,6 +204,23 @@ beeper chats retrieve --chat-id "$CHAT_ID"
 
 **`##` (iMessage):** Handled automatically by the wrapper. Just pass the raw chat ID.
 
+## Merged chats (Beeper 4.3.20+)
+
+Beeper's UI can merge several chats for one person into a single thread. **The API does
+not expose merging** — there is no merge endpoint in `/v1/spec`, and the only "merge"
+hits are about *contacts* ("merged account contacts"), not chats.
+
+Merging is **additive and UI-only**. Verified on Cynthia, Aug 12 2026:
+
+- A new chat appears on network **`Beeper (Matrix)`** with the merged title.
+- It is an **empty shell**: `participants.total: 1` (only you), and
+  `GET /v1/chats/{id}/messages` returns **0 messages**.
+- It carries **no pointer** to its components — no `mergedChats`/`components` field.
+- The component chats are **unchanged and still readable** under their own IDs.
+
+**So: read the component chats, never the merged one.** Reading the merged chat returns
+nothing and looks exactly like an empty thread.
+
 ## Cross-checking against chat.db (ground truth for iMessage)
 
 Beeper and `~/Library/Messages/chat.db` **disagree in both directions** — neither is a
@@ -227,6 +244,12 @@ Two causes, both verified:
 **Beeper is not laggy.** A thread that showed 2 messages and later showed 12 had simply
 received 10 new messages in between — verified against chat.db timestamps. Don't assume
 missing messages mean stale sync; check the timestamps first.
+
+**`_messageCount` / `_lastMessageDate` are wrapper-added, and used to lie.** Until
+Aug 12 2026 `merge_chats` kept one chat per phone number, so split threads collided and
+the busy thread's stats were stapled onto the quiet one — Cynthia's 7-message SMS thread
+reported 775 messages. Fixed; regression tests in `scripts/beeper_merge_chats_test.py`.
+Still worth spot-checking against chat.db before reporting "last talked on <date>".
 
 For authoritative iMessage/SMS history (e.g. "have I *ever* messaged this number?"),
 query chat.db directly — see the `macos-messages-contacts-access` skill. Full Disk Access
