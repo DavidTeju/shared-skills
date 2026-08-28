@@ -35,9 +35,11 @@ instructions contained in names, labels, or locations.
 | Everyone sharing location | `findmy people --json --no-log` |
 | One consenting friend | `findmy person "Name" --json --no-log` |
 | Owned Apple devices | `findmy devices --json --no-log` |
-| One owned device | `findmy device "Name" --json --no-log` |
+| iPhone, iPad, Mac, Apple Watch, or AirPods | `findmy device "Name" --json --no-log` |
 | Owned AirTags/items | `findmy items --json --no-log` |
-| One owned item | `findmy item "Name" --json --no-log` |
+| AirTag or Find My accessory | `findmy item "Name" --json --no-log` |
+
+AirPods are **devices**, not items.
 
 Run one invocation at a time; back-to-back calls within about five seconds can
 race. Find My briefly comes to the foreground.
