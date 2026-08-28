@@ -5,9 +5,9 @@ description: Use when the user asks where another named person, friend, or famil
 
 # Find My
 
-Use `findmy-person` for people. It uses the signed, pinned Peekaboo 4.2.2 CLI
-to read and paginate Find My's accessibility table in the background, without
-stealing focus or exposing unrelated people.
+Use `findmy-person` for people. It reads the Find My accessibility table
+directly through macOS System Events and paginates with native
+`AXScroll*ByPage` actions, without screenshots or focus changes.
 
 Use the audited `findmy` CLI at `~/.local/bin/findmy` for owned devices and
 items. It reads the signed-in Mac's Find My window using local screenshots and
@@ -16,13 +16,9 @@ Vision OCR.
 Upstream: `omarshahine/findmy-cli` `v0.3.2`
 (`15d476dd79b9911db3cb8332043453dbd5765932`).
 
-Prerequisite: `@steipete/peekaboo@4.2.2` must be installed globally. The
-helper verifies its resolved path, version, and SHA-256 before every query.
-
 ## Safety gate
 
-`findmy-person` uses private temporary screenshots and deletes them after each
-query. It writes no location history.
+`findmy-person` takes no screenshots and writes no location history.
 
 Before direct `findmy` device/item commands, run:
 
@@ -58,10 +54,10 @@ Do not use upstream `findmy person` or `findmy people`: version 0.3.2 only
 parses the currently visible sidebar viewport, so it silently misses people
 farther down the list.
 
-`findmy-person` preserves the current foreground app. Find My must have rendered
-its window at least once since launch; leave it open behind other apps for
-zero-focus queries. Direct device/item commands briefly foreground Find My. Run
-one invocation at a time.
+`findmy-person` preserves the current foreground app when Find My is already
+open. A cold launch may return focus to the terminal, so leave Find My open
+behind other apps for uninterrupted queries. Direct device/item commands briefly
+foreground Find My. Run one invocation at a time.
 
 If a direct device/item query returns `no visible Find My window`, start the app
 and retry the same command once:
@@ -77,6 +73,8 @@ sleep 5
 - `X min. ago` / `X hr. ago`: include the update age.
 - `Paused`: lead with the fact that sharing is paused and call the location
   last-known, not current.
+- Any other `staleness` text: quote it and say the update time/state is
+  unrecognized; do not call the location current.
 - Return only the requested person's/device's data. Do not expose unrelated
   people from a broad query.
 
