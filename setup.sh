@@ -41,6 +41,7 @@ USER_SKILLS=(
 
   # macOS / system
   browser-tab-resource-investigation
+  findmy
   macos-window-capture-and-input
   playwright-cli
   swift-macos-native-apis
@@ -239,6 +240,15 @@ setup_local() {
   for skill in "${USER_SKILLS[@]}"; do
     symlink_skill "$skill" "$copilot_user"
   done
+
+  local local_bin="$HOME/.local/bin"
+  mkdir -p "$local_bin"
+  if $DRY_RUN; then
+    echo "  WOULD LINK $local_bin/findmy-person → $SKILLS_DIR/findmy/findmy_person.py"
+  else
+    ln -sfn "$SKILLS_DIR/findmy/findmy_person.py" "$local_bin/findmy-person"
+    echo "  ✓ findmy-person"
+  fi
 
   # ── Project-specific skills (only if the project exists) ──
   local claude_pa="$HOME/projects/personal_assistant_claude/.claude/skills"
