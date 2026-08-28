@@ -23,7 +23,7 @@ class FindPersonTest(unittest.TestCase):
             findmy_person.page_signature(after),
         )
 
-    def test_returns_exact_match_after_full_ambiguity_scan(self):
+    def test_returns_exact_match_without_scanning_later_pages(self):
         runner = FakeRunner(
             [[row("Amira Galan Colon", "Chicago, IL", "Now", "1,736 mi")]]
         )
@@ -35,7 +35,7 @@ class FindPersonTest(unittest.TestCase):
         self.assertEqual(result.name, "Amira Galan Colon")
         self.assertEqual(result.location, "Chicago, IL")
         self.assertEqual(result.staleness, "Now")
-        self.assertEqual(runner.down_calls, 1)
+        self.assertEqual(runner.down_calls, 0)
 
     def test_paginates_until_exact_match(self):
         runner = FakeRunner(
@@ -50,8 +50,8 @@ class FindPersonTest(unittest.TestCase):
 
         self.assertEqual(result.name, "Helishibat")
         self.assertEqual(result.location, "Home")
-        self.assertEqual(runner.down_calls, 3)
-        self.assertEqual(runner.up_calls, 3)
+        self.assertEqual(runner.down_calls, 2)
+        self.assertEqual(runner.up_calls, 0)
 
     def test_searches_downward_before_scanning_pages_above_start(self):
         runner = FakeRunner(
@@ -70,7 +70,7 @@ class FindPersonTest(unittest.TestCase):
         self.assertEqual(result.location, "Chicago, IL")
         self.assertEqual(runner.scroll_calls[0], "down")
 
-    def test_does_not_return_match_if_full_ambiguity_scan_fails(self):
+    def test_returns_exact_match_before_later_page_failure(self):
         runner = FakeRunner(
             [
                 [row("Amira Galan Colon", "Chicago, IL", "Now", "1,736 mi")],
@@ -79,12 +79,11 @@ class FindPersonTest(unittest.TestCase):
             fail_read_after=1,
         )
 
-        with self.assertRaisesRegex(
-            findmy_person.FindMyError, "later read failed"
-        ):
-            findmy_person.find_person(
-                "Amira Galan Colon", runner=runner
-            )
+        result = findmy_person.find_person(
+            "Amira Galan Colon", runner=runner
+        )
+
+        self.assertEqual(result.location, "Chicago, IL")
 
     def test_rejects_empty_name(self):
         with self.assertRaisesRegex(
@@ -101,6 +100,20 @@ class FindPersonTest(unittest.TestCase):
             findmy_person.FindMyError, "ambiguous person name"
         ):
             findmy_person.find_person("Alex", runner=runner)
+
+    def test_returns_single_partial_match_before_later_page_failure(self):
+        runner = FakeRunner(
+            [
+                [row("Amira Galan Colon", "Chicago, IL", "Now")],
+                [row("Someone Else")],
+            ],
+            fail_read_after=1,
+        )
+
+        result = findmy_person.find_person("Amira", runner=runner)
+
+        self.assertEqual(result.name, "Amira Galan Colon")
+        self.assertEqual(result.location, "Chicago, IL")
 
     def test_rejects_duplicate_exact_names_on_page(self):
         runner = FakeRunner(

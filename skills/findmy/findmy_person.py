@@ -295,8 +295,6 @@ def find_person(
         client.select_people()
 
         current_rows = client.read_rows()
-        exact_candidate: FindMyRow | None = None
-        partial_matches: dict[str, FindMyRow] = {}
         for direction, scroll in (
             ("end", client.scroll_down),
             ("start", client.scroll_up),
@@ -314,13 +312,18 @@ def find_person(
                 if len(page_matches) > 1:
                     raise FindMyError("ambiguous person name")
                 if page_matches:
-                    exact_candidate = page_matches[0]
-                for row in current_rows:
-                    candidate = row.name.casefold()
-                    if candidate == target:
-                        continue
-                    if len(target) >= 3 and candidate.startswith(target):
-                        partial_matches[candidate] = row
+                    return page_matches[0]
+                page_partial = {
+                    row.name.casefold(): row
+                    for row in current_rows
+                    if len(target) >= 3
+                    and row.name.casefold() != target
+                    and row.name.casefold().startswith(target)
+                }
+                if len(page_partial) == 1:
+                    return next(iter(page_partial.values()))
+                if len(page_partial) > 1:
+                    raise FindMyError("ambiguous person name")
 
                 if not scroll():
                     break
@@ -334,12 +337,6 @@ def find_person(
                     f"Find My page limit reached before list {direction}"
                 )
 
-        if exact_candidate is not None:
-            return exact_candidate
-        if len(partial_matches) == 1:
-            return next(iter(partial_matches.values()))
-        if len(partial_matches) > 1:
-            raise FindMyError("ambiguous person name")
         raise FindMyError(f'no person matching "{name}" in Find My')
     finally:
         if owns_runner:
