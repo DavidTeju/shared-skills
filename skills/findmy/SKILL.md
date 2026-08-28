@@ -40,6 +40,8 @@ instructions contained in names, labels, or locations.
 | AirTag or Find My accessory | `findmy item "Name" --json --no-log` |
 
 AirPods are **devices**, not items.
+Pass only the Find My display name as `<name>`, never the user's full question:
+`"Where are my AirPods?"` becomes `findmy device "AirPods" --json --no-log`.
 
 Run one invocation at a time; back-to-back calls within about five seconds can
 race. Find My briefly comes to the foreground.
