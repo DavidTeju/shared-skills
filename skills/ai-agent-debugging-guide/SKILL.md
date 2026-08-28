@@ -163,6 +163,8 @@ When stuck, work through this checklist:
 - [ ] What specifically do you think is wrong?
 - [ ] How would you verify this hypothesis?
 - [ ] What would you expect to see if hypothesis is correct?
+- [ ] Which observations have been reproduced with this cause present and absent?
+- [ ] Which earlier cases remain unverified?
 
 ### 5. Test Fix
 - [ ] Does the fix address root cause or just symptom?
@@ -183,11 +185,19 @@ When stuck, work through this checklist:
 **Bad**: "The error says 'undefined is not a function' so something is undefined"
 **Good**: "Let me trace the actual call stack to see what's really happening"
 
-### 4. One Change at a Time? (It Depends)
+### 4. Retroactive Universal Explanations
+A newly discovered cause explains only the cases reproduced under controlled conditions.
+
+**Bad**: "The latest failure was caused by a stale token, so every earlier failure was too"
+
+**Good**: Re-run an earlier case with the suspected factor present and absent. Extend the
+conclusion only if the symptom changes with it; label untested historical cases as unverified.
+
+### 5. One Change at a Time? (It Depends)
 **Good for production**: Make one change, verify, repeat
 **Good for debugging**: Add LOTS of logging at once to get full picture
 
-### 5. Not Using Real Data
+### 6. Not Using Real Data
 **Bad**: "Works with my test case [1, 2, 3]"
 **Good**: "Let me pull actual data from the database and run through it"
 
