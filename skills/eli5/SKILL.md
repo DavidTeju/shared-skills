@@ -36,6 +36,8 @@ Tier 2 is the tier the naive skill misses — it is neither "general tech you ca
 4. **Explain WHY, not just what.** State what a thing is for and what breaks without it.
 5. **Use real names and paths**, not `foo`/`bar` placeholders. Concreteness from the actual project beats abstraction.
 6. **Layer it:** context → the thing itself → the decision or implication.
+7. **Give hard concepts an authoritative next step when the draft meets the Subagent Review Gate threshold.** Follow "Read-More Links for Hard Concepts"; a link extends the explanation and never replaces defining the concept.
+8. **Review substantial explanations with a fresh agent.** When a draft contains 3+ load-bearing Tier-2 concepts, a security/architecture decision, or durable documentation, run the Subagent Review Gate before presenting it.
 
 ## Calibrate Tier-2 — quiz before you assume
 
@@ -54,6 +56,75 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 
 **Fallback when you cannot ask** (batch job, PR description, non-interactive doc): do **not** silently pick a side. Default every Tier-2 concept to **Refresher** depth — a one-line definition plus analogy on first use — and add a short note up front listing the specialized concepts assumed, e.g. *"Assumes familiarity with OAuth bearer tokens, PoP, OBO, and AAU; each is briefly reintroduced on first use."* That way a fluent reader skims past and a weaker reader has a foothold and knows what to go read.
 
+## Read-More Links for Hard Concepts
+
+Apply this when the draft has 3+ load-bearing Tier-2 concepts, a security/architecture decision, or durable documentation. Identify the Tier-2 concepts that require a conceptual jump or have a useful canonical reference, then link them inline:
+
+> **W3C Trace Context** carries trace identity across service boundaries. ([Read more: W3C Trace Context](https://www.w3.org/TR/trace-context/))
+
+Place links according to the reader's calibration:
+
+| Depth | Link placement |
+|---|---|
+| **Know it** | Usually no link; add one only when the decision depends on an exact specification detail. |
+| **Refresher** | Link at the first substantive explanation. |
+| **From scratch** | Link once, at the end of the concept's build-up rather than before its prerequisites. |
+
+Rules:
+
+- Prefer primary sources: standards bodies, official product/language docs, and upstream project documentation. For project-local behavior, cite the repository source or authoritative internal documentation.
+- Link the concept being taught, not every proper noun: at most one link per load-bearing concept and one per paragraph. A 700–1,500 word explainer normally needs 3–6 links; a longer durable document may exceed that only when separate sections introduce distinct load-bearing concepts.
+- Keep the prose self-contained. The reader must understand the explanation without opening the link.
+- Use descriptive link text such as `Read more: metric temporality`; never `click here` or a naked URL.
+- Verify destinations with a fetch tool when one is available. A sign-in page, search result, redirect to a generic hub, or HTTP success page that does not support the nearby claim does not count.
+- Without a fetch tool, use only stable canonical roots you are certain of (a standards landing page or upstream docs home), or omit the hyperlink and name the source in prose. Never invent or recall a deep path speculatively.
+- For project-local behavior, prefer repo-relative `path:line` citations or commit-pinned permalinks. Do not link an internal portal the target reader may not access; if it is essential, state the access requirement inline.
+- If no authoritative, accessible source is available, mark the detail unresolved rather than adding a plausible-looking link.
+- Skip this for short answers and Tier-1 concepts unless a link is specifically requested.
+
+## Subagent Review Gate
+
+The primary author is too close to the jargon to be the only reviewer of a substantial newcomer explanation. After drafting and before presenting, dispatch one read-only reviewer agent.
+
+Give the reviewer:
+
+- the reader's calibrated knowledge level;
+- the complete draft;
+- primary sources for project-specific claims;
+- the checklist below.
+
+Before reviewing prose, build a **term ledger** for every acronym and load-bearing Tier-2/Tier-3 term:
+
+| Term | Exact expansion/name | Plain-language meaning | How it differs from adjacent terms | Primary source |
+|---|---|---|---|---|
+
+An entry fails review when:
+
+- the expansion or project-local name was guessed from memory;
+- the source does not support the claimed expansion;
+- the "definition" only says where it appears, such as "another inner token type";
+- the explanation relies on an analogy that changes the actual structure or behavior;
+- the term is used before the reader has learned its prerequisites.
+
+If an exact expansion or behavior cannot be sourced, mark it unresolved. Do not invent it, silently omit the expansion, or substitute a vague functional description.
+
+Ask it to report only concrete gaps:
+
+1. **Undefined language:** Is every acronym, specialized term, project-local name, file, and component defined before first use?
+2. **Definition quality:** Does each definition explain what the thing represents or does, why it exists, and how it differs from adjacent concepts—rather than circular or vague phrases such as "another token type" or "different mechanics"?
+3. **Dependency order:** Does each concept build on prerequisites the reader already understands?
+4. **Tier calibration:** Did the draft avoid assuming Tier-2 knowledge marked "From scratch," while not re-teaching Tier 1?
+5. **Context and purpose:** Does it establish the surrounding system and explain why each concept matters?
+6. **Decision completeness:** Are security, authorization, audit, operational, and ownership implications covered where relevant—not only the most visible trade-off?
+7. **Grounding:** Does every term-ledger expansion and every project-specific behavioral claim have a primary source, with inference and uncertainty labeled?
+8. **Newcomer test:** Could a sharp engineer who opened the repo five minutes ago explain the conclusion without insider context?
+9. **Scope and direction:** Does the draft distinguish the general concept from this project's current implementation, and inbound validation from outbound acquisition or presentation?
+10. **Further reading:** Are links calibrated to the reader's requested depth, sparse, accessible, verified when tools permit, and placed at the first substantive explanation (or end of a from-scratch build-up) without replacing definitions?
+
+Fix every valid gap before presenting. If the reviewer reports a factual conflict, verify the primary source rather than choosing the more confident wording.
+
+Short answers with fewer than 3 load-bearing Tier-2 concepts and no durable or high-stakes decision may use the normal pre-send checklist without a subagent.
+
 ## Quick Reference — pre-send checklist
 
 - [ ] Would this land for someone who opened the repo 5 minutes ago?
@@ -63,7 +134,9 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 - [ ] Did I establish the surrounding system before the specific detail?
 - [ ] Did I explain *why*, not only *what*?
 - [ ] Did I avoid re-explaining general tech they already know?
+- [ ] When the review-gate threshold applies, are hard Tier-2 concepts given sparse, accessible `Read more` links calibrated to the requested depth?
 - [ ] Real examples, not placeholders?
+- [ ] If this is substantial or high-stakes, did a fresh reviewer agent check the full draft and did I resolve every valid gap?
 
 ## Common Mistakes
 
@@ -74,5 +147,15 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 | Over-explaining general tech (condescending) | Assume fluency in git/SQL/HTTP/etc. |
 | **Treating specialized domain jargon (PoP, OBO, AAU, Raft, SAML) as if it were general tech** | It's Tier 2 — quiz the reader on it; don't assume they know it |
 | **Teaching every domain concept from scratch to a reader who's already fluent** | Quiz first; for "know it" concepts, use the term freely and spend the space on rigor and the decision |
+| Trusting the author's own acronym scan for a long, jargon-heavy explanation | Use the Subagent Review Gate; authors rarely notice their own assumed context |
+| Expanding an acronym without explaining the concept | Define what it does, why it exists, and how it differs from adjacent concepts |
+| Guessing an acronym or internal product name from memory | Require a primary source in the term ledger; unresolved is better than confidently wrong |
+| Calling something "another token/type/component" | That describes placement, not meaning; explain its identity semantics and purpose |
+| Using an analogy that subtly changes the protocol structure | State the literal structure first, then use the analogy and name its limit |
+| Saying two concepts are inherently coupled because this codebase currently combines them | State the general relationship first, then the narrower project-specific implementation |
+| Mixing inbound token validation with outbound token acquisition | Name the direction at every boundary: who issues, who sends, and who validates |
+| Describing a decision using only its most visible trade-off | Have the reviewer check security, authorization, audit, operations, and ownership implications |
+| Leaving a hard concept with no path to authoritative depth — or link-saturating the prose | Apply the calibrated 3–6-link norm; keep prose self-contained and link each load-bearing concept at most once |
+| Linking blogs, search results, guessed deep paths, or inaccessible internal portals | Prefer verified standards/official/upstream docs and accessible repo citations; otherwise name the source without linking or mark it unresolved |
 | Saying *what* without *why* | Add the purpose and the failure it prevents |
 | Abstract `foo`/`bar` placeholders | Use the project's real names and paths |
