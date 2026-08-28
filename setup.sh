@@ -41,6 +41,7 @@ USER_SKILLS=(
 
   # macOS / system
   browser-tab-resource-investigation
+  macos-window-capture-and-input
   playwright-cli
   swift-macos-native-apis
   speech-to-text
