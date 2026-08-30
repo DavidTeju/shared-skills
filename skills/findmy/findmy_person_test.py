@@ -170,6 +170,19 @@ class AppleScriptRunnerTest(unittest.TestCase):
 
         run.assert_not_called()
 
+    def test_scroll_treats_missing_page_action_as_list_boundary(self):
+        runner = findmy_person.AppleScriptRunner()
+
+        def run(script, **_kwargs):
+            if "row.actions().find(" not in script:
+                raise findmy_person.FindMyError(
+                    "Can't get object. (-1728)"
+                )
+            return "false"
+
+        with patch.object(runner, "_run", side_effect=run):
+            self.assertFalse(runner.scroll_down())
+
 
 class ParseRowFieldsTest(unittest.TestCase):
     def test_parses_separate_staleness_field(self):

@@ -200,9 +200,12 @@ const table = element.uiElements()[1];
 const row = table.uiElements().find(
   candidate => attribute(candidate, "AXIdentifier") === "HomeElementCell"
 );
-if (!row) false;
+const pageAction = row && row.actions().find(
+  candidate => candidate.name() === "{action}"
+);
+if (!pageAction) false;
 else {{
-  row.actions.byName("{action}").perform();
+  pageAction.perform();
   true;
 }}
 """,
