@@ -30,6 +30,7 @@ USER_SKILLS=(
 
   # Agent/orchestration
   agent-team-orchestration-patterns
+  semantic-corpus-extraction
   bug-basher-5000
   create-cli-skill
   claude-code-session-transcript-analysis
@@ -95,6 +96,7 @@ PA_PROJECT_SKILLS=(
   notion-todo-organization
   querying-and-updating-notion
   swarm-research
+  facebook-group-corpus-collection
   x-cli
 )
 

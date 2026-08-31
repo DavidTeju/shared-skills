@@ -43,6 +43,7 @@ mirror: Copilot CLI reads `.claude/skills/` directly.
 | test-debugging-without-hacking | Engineering patterns |
 | eli5 | Writing |
 | agent-team-orchestration-patterns | Agent/orchestration |
+| semantic-corpus-extraction | Agent/orchestration |
 | bug-basher-5000 | Agent/orchestration |
 | create-cli-skill | Agent/orchestration |
 | claude-code-session-transcript-analysis | Agent/orchestration |
@@ -82,6 +83,7 @@ mirror: Copilot CLI reads `.claude/skills/` directly.
 | notion-todo-organization | Organize Notion todo database |
 | querying-and-updating-notion | Notion MCP vs API decision routing |
 | swarm-research | Multi-agent research with varied context |
+| facebook-group-corpus-collection | Authenticated Facebook group corpus acquisition |
 
 ### Project: peronal_budget_tracking
 

@@ -89,7 +89,35 @@ the single biggest quality lever — it turns vague preferences into a scoring r
 **Key principle:** The criteria doc becomes the scoring rubric for Phase 2. Time invested
 here pays off 10x in research quality.
 
-### Phase 2: Divergent Multi-Agent Search
+### Phase 2: Choose the Research Shape
+
+Before dispatching search agents, determine whether this is:
+
+| Shape | Correct approach |
+| --- | --- |
+| Open-web option discovery | Divergent full-context and minimal-context search agents |
+| Finite/ranked unstructured corpus | One acquisition owner, measured source recall, complete-record semantic extraction |
+
+For an unstructured corpus, **REQUIRED SUB-SKILL:** Use `semantic-corpus-extraction`. If the source
+is authenticated Facebook groups, **STOP and load** `facebook-group-corpus-collection` before
+designing collection.
+
+Do not let independent agents each return 4-6 options from a finite corpus. That optimizes
+presentation while hiding false negatives.
+
+For finite corpora:
+
+- `raw_corpus` contains every acquired in-scope record; keywords may add records but never screen
+  the primary source.
+- One acquisition owner captures every in-scope record without semantic prefiltering.
+- Authenticated or mutable sources are collected serially by that owner.
+- Parallelism begins only after immutable records exist.
+- Time pressure changes the documented coverage limit; it does not justify silent keyword
+  narrowing or invented eligibility criteria.
+- The final ledger contains every eligible and conditional option. Any concise top list is a
+  separate summary, never the candidate set.
+
+### Phase 3: Divergent Multi-Agent Search
 
 Dispatch 4-6 agents in parallel using the `task` tool with `mode: "background"`. The
 critical technique is **intentional context variation:**
@@ -151,7 +179,7 @@ Return a structured report.
 - Faster models work fine for minimal-context agents (breadth over depth)
 - If you have access to Playwright, mention it as a fallback for blocked sites
 
-### Phase 3: Convergent Compilation
+### Phase 4: Convergent Compilation
 
 Once all agents return:
 
@@ -163,9 +191,10 @@ Once all agents return:
    - Practical filters are additional pass/fail
    - Special considerations are risk flags
 4. **Rank:** Order by criteria fit, noting where agents agreed/disagreed
-5. **Eliminate:** Cut 2-4 options that don't meet must-haves or score poorly
+5. **Disposition:** Assign every option to eligible, conditional, or excluded with explicit reasons.
 6. **Report:** Produce a clean, readable report with:
    - Ranked options with details and links
+   - Every eligible and conditional option; ranking never acts as an inclusion cap
    - Discarded options table (name, why cut, link) — still valuable for future reference
    - Clear recommendation with reasoning
    - Action items / next steps
@@ -199,6 +228,17 @@ Once all agents return:
 - **The "minimal context surprise":** The most valuable finds often come from minimal-context
   agents. They search without preconceptions and sometimes surface category-breaking options
   (e.g., a river valley option nobody asked for that turns out to be the safest choice).
+- **Recall before precision:** When manual review follows, tolerate bounded false positives and
+  route uncertainty to conditional review. False negatives cannot be reviewed.
+
+### Red Flags — Stop
+
+- "Each agent finds its best 4-6 from the same finite corpus."
+- "Spot-scan feed posts for likely keywords/prices."
+- "Aim for 15-25 clean results."
+- "Parallelize tabs in the one authenticated browser."
+
+These mean option discovery and finite-corpus mining have been confused.
 
 ## Verification
 
@@ -206,7 +246,10 @@ The pattern is working when:
 
 - Full-context agents return options that closely match criteria
 - Minimal-context agents return at least 1-2 options the full-context agents missed
+- For finite corpora, known fixtures are acquired and rejected-record sampling finds no
+  unsupported exclusions
 - The final report has a clear #1 recommendation with reasoning
+- Every eligible and conditional option is still visible
 - Discarded options are documented (not lost)
 - The user can make a decision from the report without further research
 
