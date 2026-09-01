@@ -46,8 +46,9 @@ Unknowns become conditional. No numeric cap defines the candidate ledger.
 
 ## Batch Execution Contract
 
-For large batch sets, use a resumable bounded-parallel runner, preferably programmatic
-`copilot -p`, rather than manually dispatching dozens of prompts.
+For truly large batch sets, use a resumable bounded-parallel runner, preferably programmatic
+`copilot -p`, rather than manually dispatching dozens of prompts. For a small handful of
+concurrent jobs, use normal task subagents; `copilot -p` is not a four-agent replacement.
 
 Each invocation owns one input and one output:
 
