@@ -48,6 +48,34 @@ Search keywords only add IDs. They never screen, rank, or remove chronological-f
     comments by keywords.
 12. Rerun chronological feeds for posts/comments created during analysis.
 
+## Comment Collection
+
+The regular chronological feed query may expose comment counts without returning comment bodies.
+Do not replay the full feed merely to hydrate comments.
+
+Verified workflow:
+
+1. Bootstrap any accessible group-post permalink so Facebook loads
+   `CommentListComponentsRootQuery.graphql`.
+2. For each selected parent, derive the feedback ID as
+   `base64("feedback:<post_id>")`.
+3. Run `CommentListComponentsRootQuery` with
+   `commentsIntentToken = CHRONOLOGICAL_UNFILTERED_INTENT_V1`.
+4. Intercept the matching GraphQL network response; Relay subscription values contain fragment
+   references rather than the raw comment bodies.
+5. Batch parent IDs sequentially through the one browser custodian. Do not parallelize
+   authenticated Facebook calls.
+6. Preserve every visible top-level comment, including referral spam, bare interest, and terse
+   `DM` replies. Semantic extraction decides what is actionable.
+7. Record both returned visible comments and Facebook's reported count. When the reported count
+   is larger, preserve the difference as an inaccessible/hidden/removed gap rather than claiming
+   the thread is complete.
+
+Generic `Messaged`, `Interested`, or referral-link comments are not automatically candidates.
+After semantic extraction, a comment needs an explicit group/offer role or an independent
+location, timing, budget, work, or profile fact to become an actionable lead. Keep every raw
+comment even when the typed filter marks it non-actionable.
+
 ## Timestamp Rule
 
 Raw DOM text may contain CSS-reordered decoy characters. Select the visible post-header permalink,
@@ -82,6 +110,8 @@ unknown/missed records: explicit fixture or coverage failure
 - Harvesting only once after scrolling.
 - Capturing only posts that already “look relevant.”
 - Ignoring comments.
+- Expecting Relay subscription emissions to contain raw comment bodies instead of fragment refs.
+- Treating Facebook's reported comment count as the number actually returned.
 - Omitting direct fixtures or the final delta.
 - Treating `Recent posts` as trustworthy currentness.
 
