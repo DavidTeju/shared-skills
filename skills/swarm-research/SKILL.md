@@ -43,6 +43,10 @@ Common triggers:
 - Group decisions with diverse preferences
 - Any "research and recommend" task
 
+### Femi day-specific activity requests
+
+When Femi asks for ideas for a particular day because he is bored or wants an excuse to see a friend, load `femi-things-to-do` first. It owns the distinction between scheduled events, evergreen activities, recurring programs, live availability, and personal context.
+
 ## Solution
 
 Both phases are essential for a successful swarm research approach. You must complete both phases to achieve the best results. Skipping phase 1 is never ever ever acceptable.
