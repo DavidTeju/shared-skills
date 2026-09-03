@@ -91,7 +91,24 @@ gog calendar update <primary-email> <baseEventId> \
 ```bash
 gog calendar calendars --no-input
 ```
-Calendars: Personal (primary), Run Club, Runna, Partiful, Holidays in US
+Calendars: Personal (primary), Run Club, Runna, Partiful, Holidays in US, Angel's ABC stuff,
+and **`Calendar`** = the **Microsoft Outlook work calendar**, subscribed via ICS:
+`hfk927lilr6sveh618vocnrrem8u1tk6@import.calendar.google.com`
+
+### 🔴 Free-slot searches must query the work calendar too
+
+Querying only `<primary-email>` misses every work meeting and work lunch. Measured Sept 2,
+2026: proposed a 12:30 PM FaceTime on top of a 12:10–1 PM work lunch and a 1:30 PM slot on
+top of a 1:05–2 PM team meeting, because only Personal was checked.
+
+```bash
+gog calendar events 'hfk927lilr6sveh618vocnrrem8u1tk6@import.calendar.google.com' \
+  --from "2026-09-03" --to "2026-09-06" --all-pages --json --no-input
+```
+
+⚠️ The import calendar returns `dateTime` in **UTC** (e.g. `19:10Z` = 12:10 PM PDT), unlike
+Personal, which returns local time. Convert before comparing. It also carries teammates'
+OOF all-day entries and optional office hours; weigh those as soft, not blocking.
 
 ## Color Coding
 
