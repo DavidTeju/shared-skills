@@ -110,6 +110,19 @@ beeper messages search --query "plans" --include-muted false --exclude-low-prior
 beeper messages list --chat-id <chatId>
 ```
 
+### Read the whole day, not the tail
+
+Before saying "X is free / hasn't been asked / is a good candidate", read **everything
+Femi and X exchanged today**, not the last 4 messages. A `--max-items 4` tail on an
+active thread is a 60-second window; the "I'm at a concert tonight" was 15 messages up.
+(Sept 2 2026: suggested Jensen for ping pong; she'd said "Seeing tame impala!" 40 min
+earlier and Femi had already asked her.)
+
+- `messages list --max-items 40` and filter to today's date in Python, or
+- `messages list --chat-id "iMessage;-;<phone>"` (local chat.db GUID) — the remote
+  `imsg##thread:` ID caps at ~20 items and `--cursor` paging returned nothing.
+- `messages search` with only date filters and no `--query` returns 0; it needs a word.
+
 ## Unified Search
 
 Quick search across chats, participants, and messages in one call:
@@ -117,6 +130,14 @@ Quick search across chats, participants, and messages in one call:
 ```bash
 beeper search --query "dinner"
 ```
+
+The wrapper applies the same Contacts-aware phone/social-handle expansion used by
+`chats search`, so a person's saved real name can find chats whose network title is only
+a username or phone number. Supplemental matches are merged into `results.chats`;
+message results keep Beeper's original shape.
+
+Use `chats search` when you only need conversations or need chat filters. Use unified
+`search` when you also need matching message content.
 
 ## Sending Messages
 
