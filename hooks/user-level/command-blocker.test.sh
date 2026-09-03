@@ -64,11 +64,14 @@ run_both() {
 }
 
 # ═══════════════════════════════════════════════════════════
-# Rule: rm -rf
+# Rule: rm -f / rm -rf
 # ═══════════════════════════════════════════════════════════
 
-log "=== rm -rf: should DENY ==="
+log "=== rm -f / rm -rf: should DENY ==="
 run_both "plain rm -rf"                "rm -rf /tmp/foo"                     "deny"
+run_both "rm -f only"                  "rm -f /tmp/foo"                      "deny"
+run_both "rm --force only"             "rm --force /tmp/foo"                 "deny"
+run_both "rm -fv single file"          "rm -fv /tmp/foo"                     "deny"
 run_both "rm -fr"                      "rm -fr /tmp/foo"                     "deny"
 run_both "separated flags"             "rm -r -f /tmp/foo"                   "deny"
 run_both "separated flags reversed"    "rm -f -r /tmp/foo"                   "deny"
@@ -85,10 +88,10 @@ run_both "leading whitespace"          "   rm -rf /tmp/foo"                  "de
 run_both "xargs rm -rf"                "find . -name x | xargs rm -rf"       "deny"
 run_both "env prefix"                  "FOO=1 rm -rf /tmp/foo"               "deny"
 
-log "=== rm -rf: should ALLOW ==="
+log "=== rm -f / rm -rf: should ALLOW ==="
 run_both "plain rm"                    "rm /tmp/foo"                         "none"
-run_both "rm -f only"                  "rm -f /tmp/foo"                      "none"
 run_both "rm -r only"                  "rm -r /tmp/foo"                      "none"
+run_both "rm -rv only"                 "rm -rv /tmp/foo"                     "none"
 run_both "trash"                       "trash /tmp/foo"                      "none"
 run_both "grep for rm -rf"             "grep -r 'rm -rf' ."                  "none"
 run_both "echo mentioning rm -rf"      "echo 'never run rm -rf'"             "none"

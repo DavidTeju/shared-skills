@@ -6,7 +6,7 @@
 # and absolute paths); each rule inspects one invocation and returns a deny reason.
 #
 # Current rules:
-#   rm -rf            → use `trash` (macOS Trash is recoverable)
+#   rm -f / rm -rf    → use `trash` (macOS Trash is recoverable)
 #   blind git staging → stage explicit paths and read `git diff --staged`
 #
 # To add a rule: write a `rule_*(base, args) -> str | None` function and append it to
@@ -142,36 +142,27 @@ def iter_invocations(tokens):
         index += 1
 
 
-# ── rule: rm -rf ───────────────────────────────────────────────────────────
+# ── rule: rm -f / rm -rf ───────────────────────────────────────────────────
 
 RM_REASON = (
-    "Blocked: `rm -rf` is banned on this machine. Use `trash <path>` instead "
-    "(macOS Trash, recoverable). For directories `trash` works recursively "
-    "with no flags. If a permanent recursive delete is genuinely required, "
-    "stop and ask Femi to run it himself."
+    "Blocked: `rm -f` and `rm -rf` are banned on this machine. Use `trash <path>` "
+    "instead (macOS Trash, recoverable). For directories `trash` works recursively "
+    "with no flags. `-f` skips the `rm -i` prompt, so it destroys files with no "
+    "confirmation and no recovery - that includes a single file you were asked to "
+    "edit. If a permanent delete is genuinely required, stop and ask Femi to run "
+    "it himself."
 )
 
 
-def rule_rm_rf(base, args):
+def rule_rm_force(base, args):
     if base != "rm":
         return None
-    recursive = False
-    force = False
     for token in args:
         if token == "--":
             break
-        if token.startswith("--"):
-            if token == "--recursive":
-                recursive = True
-            elif token == "--force":
-                force = True
-        elif token.startswith("-") and len(token) > 1:
-            for char in token[1:]:
-                if char in ("r", "R"):
-                    recursive = True
-                elif char == "f":
-                    force = True
-        if recursive and force:
+        if token == "--force":
+            return RM_REASON
+        if not token.startswith("--") and token.startswith("-") and "f" in token[1:]:
             return RM_REASON
     return None
 
@@ -307,7 +298,7 @@ def rule_git_blind_staging(base, args):
 
 # ── dispatch ───────────────────────────────────────────────────────────────
 
-RULES = (rule_rm_rf, rule_git_blind_staging)
+RULES = (rule_rm_force, rule_git_blind_staging)
 
 
 def deny_reason(command):
