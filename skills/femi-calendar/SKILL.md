@@ -33,7 +33,20 @@ This skill handles day-to-day adjustments. Fetch the Notion design doc when:
 
 1. Find today's events:
 ```bash
-gog calendar events <primary-email> --today --json --no-input
+gog calendar events <primary-email> --today --all-pages --json --no-input
+```
+
+### ⚠️ Always pass `--all-pages`
+
+`gog calendar events` defaults to **`--max 10`**. A truncated result is indistinguishable
+from an empty calendar — you will silently conclude that events don't exist. Measured
+Aug 12, 2026: a three-week query returned 10 events and appeared to show *no travel*,
+when the same range with `--all-pages` returned 29 including a full six-leg itinerary.
+
+```bash
+# Always do this for any range query
+gog calendar events <primary-email> --from "2026-08-12" --to "2026-09-05" \
+  --all-pages --json --no-input
 ```
 
 2. Update specific instances (NOT the series — use the instance ID with date suffix):
