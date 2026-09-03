@@ -143,6 +143,11 @@ Use `chats search` when you only need conversations or need chat filters. Use un
 
 **Always confirm with Femi before sending.**
 
+**Re-list the thread immediately before drafting a reply.** A snapshot from earlier in the
+session is stale within minutes; Femi may have replied himself. Sept 2, 2026: drafted a full
+reply to Khoa from a 40-minute-old dump when Femi had already answered and the only thing
+outstanding was a time.
+
 ```bash
 # Send a text
 beeper messages send --chat-id <chatId> --text "On my way!"
@@ -156,6 +161,33 @@ beeper messages send --chat-id <chatId> --text "Check this out" --attachment /pa
 # Edit a sent message
 beeper messages update --chat-id <chatId> --message-id <msgId> --text "corrected text"
 ```
+
+### ⚠️ A message in `messages list` is NOT proof it was delivered
+
+`messages send` returns a `pendingMessageID` and Beeper stores the message locally
+**before** the bridge confirms delivery. It then appears in `messages list` with a real
+numeric `id` and `isSender: true` even if the network (Facebook especially) rejected it.
+The CLI exposes no failed/pending flag; only the Beeper UI shows the red "not sent" mark.
+
+Measured Sept 2, 2026: two Facebook messages to a new contact got ids 51896/51897 and I
+reported them "confirmed delivered". Femi saw both fail in the Beeper UI. Earlier messages
+in the same thread had gone through.
+
+**The only delivery signal in the CLI is the recipient's `seen` entry.** In `messages list`
+JSON, each message has `"seen": {"<participant id>": "<ts>"}`. Your own
+`@tejuosho:beeper.com` entry is always there; delivery is proven only when the *other*
+participant's id appears (e.g. `@facebookgo_1000…:beeper.local`). No recipient `seen` after
+several minutes ≠ definitely failed, but **never report "delivered" without it.** Say
+"sent, not yet seen".
+
+Fallback when a Facebook send fails: build the profile URL from the participant id in
+`chats retrieve` (`@facebookgo_<N>:beeper.local` → `https://www.facebook.com/profile.php?id=<N>`)
+so Femi can send from the Facebook app directly.
+
+**Instagram + phone numbers:** sending a text containing a phone number produces the TEXT
+message *plus* a trailing `NOTICE` reading "Unsupported message. Use the Instagram app to
+view." That's Instagram auto-attaching a contact card Beeper can't render, not a failure.
+The TEXT message itself delivered normally (verified Sept 2, 2026, two separate threads).
 
 ## Reactions
 
