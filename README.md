@@ -42,6 +42,9 @@ mirror: Copilot CLI reads `.claude/skills/` directly.
 | git-commit-practices | Engineering patterns |
 | test-debugging-without-hacking | Engineering patterns |
 | eli5 | Writing |
+| humanizer | Writing |
+| update-readme | Writing |
+| writing-density | Writing |
 | agent-team-orchestration-patterns | Agent/orchestration |
 | semantic-corpus-extraction | Agent/orchestration |
 | bug-basher-5000 | Agent/orchestration |

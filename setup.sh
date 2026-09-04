@@ -70,6 +70,7 @@ USER_SKILLS=(
   eli5
   humanizer
   update-readme
+  writing-density
 
   # Svelte
   svelte-best-practices
