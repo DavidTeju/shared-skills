@@ -5,7 +5,9 @@ description: Cross-platform messaging CLI for Beeper Desktop. Access iMessage, W
 
 # beeper
 
-**Always use the wrapper, never `beeper-desktop-cli` directly.**
+**Always use the wrapper, never `beeper-desktop-cli` directly.** A second, upstream CLI is
+installed as `beeper-new` for the commands the wrapper lacks; see
+[Upstream CLI: `beeper-new`](#upstream-cli-beeper-new) for when to reach for it.
 
 The wrapper lives at `/Users/davidtejuosho/projects/personal_assistant_claude/scripts/beeper` — that is the **repo root**, NOT this skill's directory. `.claude/skills/beeper/` contains only this SKILL.md; there is no `scripts/` inside it. Invoke it as `./scripts/beeper ...` from the repo root.
 
@@ -23,6 +25,69 @@ Requires Beeper Desktop running locally with API enabled (Settings > Developers)
 4. Token is in `~/scripts/.env` as `BEEPER_ACCESS_TOKEN` (loaded by `~/.zshrc`)
 
 To validate a token: `curl -X POST http://localhost:23373/oauth/introspect -d "token=<token>&token_type_hint=access_token"`
+
+## Upstream CLI: `beeper-new`
+
+Beeper replaced the Stainless-generated `beeper-desktop-cli` (v0.3.0, abandoned) with a
+hand-written CLI, [`beeper/cli`](https://github.com/beeper/cli). It is installed here as
+**`beeper-new`**, not as `beeper`, and the wrapper still runs on the old binary. Decision and
+trial evidence: `<repo-root>/workspace/archive/past_tasks/beeper-cli-upgrade-2026-09-07.md`.
+
+**Install layout (do not "fix"):** `brew install beeper/tap/cli` then `brew unlink cli`, with
+`/opt/homebrew/bin/beeper-new -> /opt/homebrew/opt/cli/bin/beeper`. It is unlinked on purpose:
+a linked install puts a raw `beeper` on `$PATH`, and in a non-interactive shell (where the
+`beeper` alias does not load) that would silently replace the wrapper with a contact-blind CLI.
+**After `brew upgrade cli`, run `brew unlink cli` again** and confirm
+`ls /opt/homebrew/bin/beeper` fails.
+
+**Auth:** reads `BEEPER_ACCESS_TOKEN` from the environment. Run
+`set -a; . ~/scripts/.env; set +a` first. No `beeper-new setup` is needed.
+
+### Use `beeper-new` for
+
+| Need | Command |
+| ---- | ------- |
+| Chat state | `chats pin\|unpin\|mute\|unmute\|mark-read\|mark-unread --chat <id>`, `chats priority --chat <id> --level inbox\|low`, `chats rename --chat <id> --title …` |
+| One message + surroundings | `messages show --chat <id> --id <msgId>`, `messages context --chat <id> --id <msgId> --before 5 --after 5` |
+| Delete a message | `messages delete --chat <id> --id <msgId> [--for-everyone]` |
+| Media sends | `send file\|sticker\|voice --to <id> --file <path>` |
+| Live events | `watch --json` (NDJSON: `chat.upserted`, `message.upserted`, …; `--chat <id>` to narrow) |
+| Bulk export | `export --chat <id> --out <dir>` (resumable; JSON + Markdown + HTML + attachments) |
+| Raw endpoint | `api get /v1/labels --json`, `api request PATCH /v1/chats/<id> --body '{…}'` |
+
+Always add `--json` when scripting; the envelope is `{"success": bool, "data": …, "error": …}`.
+Add `--read-only` while exploring; it refuses every mutating command.
+
+### Never use `beeper-new` for
+
+Verified 2026-09-08 against the wrapper on the same Beeper Desktop (4.3.89):
+
+| Task | `beeper-new` | Wrapper |
+| ---- | ------------ | ------- |
+| Find an iMessage contact by name (`Lili`) | ❌ not returned at all; the thread is titled `+1 425-449-0855` | ✅ first result, titled `Lili` |
+| Contact names on iMessage senders | ❌ phone numbers | ✅ names |
+| Groups a person is in | ❌ `chats search` is titles-only, no `--scope` | ✅ participants pass |
+| Pre-bridge iMessage history | ❌ | ✅ chat.db merge |
+| Output formats | `--json` only | json, jsonl, pretty, yaml, raw |
+
+Get chat IDs from the wrapper, then hand them to `beeper-new`.
+
+### Gotchas specific to `beeper-new`
+
+- **`--chat` / `--to` accept "search text" and that is a footgun.** `--chat Lili` returned
+  "Ambiguous chat" listing ellie hwang, Shalini Lunia, … and not Lili. Always pass an exact
+  chat ID; never rely on the selector to find a person.
+- `imsg##thread:…` IDs work as-is. No `##` encoding workaround is needed (that was an
+  old-CLI bug).
+- `--limit N` **is** the result cap here (default 20), the opposite of the old CLI's page-size
+  meaning that the wrapper rejects.
+- `messages search` exits 2 when given neither a query nor a filter flag.
+- ~0.8 s per invocation (Node startup) versus ~0.08 s for the old binary. Fine for one-off
+  commands; do not loop it over hundreds of chats.
+- Exit codes: 2 usage, 3 auth, 4 target not ready, 5 selector matched nothing, 6 ambiguous.
+- **Labels:** `api get /v1/labels` lists them and `api get '/v1/chats/search?labelID=…'`
+  filters by one. There is **no create-label endpoint** in the Desktop API (spec v5.0.0) and
+  no `chats label` command. Femi had zero labels defined as of 2026-09-08.
 
 ## Finding Chats
 
@@ -377,7 +442,7 @@ beeper focus --chat-id <chatId> --draft-text "..."
 - **`message.text` is often NULL on modern macOS** — the body lives in the `attributedBody`
   blob. Querying chat.db for `text` alone returns blank rows and makes a populated thread look
   empty.
-- **Don't pass `--scope` to `chats search`** unless you specifically want to restrict results. Without it, the wrapper searches titles + participants + reverse phone lookup automatically. The raw CLI's default scope is unreliable.
+- **Don't pass `--scope` to `chats search`** unless you specifically want to restrict results. Without it, the wrapper searches titles + participants + reverse phone lookup automatically. The API's default scope is `titles` only, which misses group chats a person is in.
 - `beeper messages search` searches message **content**. `beeper chats search` searches chat **titles/participants**.
 - Beeper Desktop must be running locally — the CLI hits `localhost:23373`.
 - **`--limit` is NOT a result cap** — it's a page size (how many per API request). Use `--max-items` to cap total results. `--limit 5` will paginate through ALL results in batches of 5, never terminating. `--max-items 5` returns exactly 5 results and stops.
