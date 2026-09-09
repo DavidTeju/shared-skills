@@ -187,6 +187,12 @@ mcp__notion__notion-fetch with id="page-id"
 4. Reconstruct full `rich_text` array with edits
 5. `PATCH /blocks/{block_id}` with preserved annotations
 
+Send only the changed block-body fields, not the complete GET response. For example,
+patch `{"paragraph": {"rich_text": [...]}}` rather than echoing unrelated metadata.
+The current API can return `paragraph.icon: null` but reject that same value in PATCH.
+Preserve existing icons/colors by omitting unchanged fields; remove read-only
+`plain_text` and `href` fields from rich-text payloads, then read the block back.
+
 ### MCP Approach (Simple)
 
 1. Call `update-page` with `replace_content_range`
