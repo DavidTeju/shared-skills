@@ -91,7 +91,11 @@ Sort action items by:
 ### Step 5: Generate Output
 
 #### Markdown File
-Save to: `message_action_items.md`
+In the personal-assistant repository, save the rolling report to
+`workspace/social/follow-ups/message-action-items.md`. Keep a dated review and its
+supporting files under `workspace/social/follow-ups/message-review-YYYY-MM-DD/`.
+Follow `workspace/README.md` and update the Social index; do not leave a report at
+the workspace root or turn a dated briefing into a new live task list.
 ```markdown
 # Message Action Items & Unfulfilled Plans
 *Generated: [date]*
@@ -112,7 +116,8 @@ Create in Todo List database:
 - Body: Checklist of all action items
 
 ### Step 6: Open Results
-- Open markdown file in VS Code
+- Open the Markdown file in Obsidian using a percent-encoded absolute
+  `obsidian://open?path=...` URI.
 - Provide Notion task URL
 
 ## Example Output

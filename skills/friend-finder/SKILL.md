@@ -144,7 +144,12 @@ Then score qualified candidates:
 
 ### Phase 4: Output
 
-Save to `workspace/invite-list-<event-type>-<date>.md` with:
+In the personal-assistant repository, save `invite-list-<date>.md` inside the
+event's existing project folder. Outdoor trips belong under `workspace/outdoors/trips/`,
+other trips under `workspace/travel/`, and standalone gatherings under
+`workspace/social/`. Follow `workspace/README.md`; do not create a loose root report.
+
+Use:
 
 ```markdown
 # Invite List: <Event Description>
