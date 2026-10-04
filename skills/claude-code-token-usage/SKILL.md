@@ -73,14 +73,15 @@ files.forEach(file => {
 console.log({ inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, messages, sessions: files.length });
 ```
 
-### Cost Calculation (Claude Opus 4.5 Pricing)
+### Cost Calculation
 
 ```javascript
-// Rates per 1M tokens (as of early 2026 - 67% reduction from old Opus pricing)
-const INPUT_RATE = 5;         // $5/M
-const OUTPUT_RATE = 25;       // $25/M
-const CACHE_READ_RATE = 0.50; // $0.50/M (90% discount from input)
-const CACHE_CREATION_RATE = 6.25; // $6.25/M
+// Rates per 1M tokens depend on the model recorded on each message. Look up the
+// current price for that model; these are Claude Opus 5.5's.
+const INPUT_RATE = 4;         // $4/M
+const OUTPUT_RATE = 20;       // $20/M
+const CACHE_READ_RATE = 0.20; // $0.20/M
+const CACHE_CREATION_RATE = 5; // $5/M (about 1.25x input for the 5-minute cache)
 
 const inputCost = (inputTokens / 1_000_000) * INPUT_RATE;
 const outputCost = (outputTokens / 1_000_000) * OUTPUT_RATE;
