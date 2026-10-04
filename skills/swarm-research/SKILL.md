@@ -123,8 +123,8 @@ For finite corpora:
 
 ### Phase 3: Divergent Multi-Agent Search
 
-Dispatch 4-6 agents in parallel using the `task` tool with `mode: "background"`. The
-critical technique is **intentional context variation:**
+Dispatch 4-6 background subagents in parallel. The critical technique is
+**intentional context variation:**
 
 **Full-context agents (2-3):**
 
