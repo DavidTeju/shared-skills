@@ -7,142 +7,89 @@ allowed-tools: Read, Bash, Write, Agent, Grep, Glob, WebSearch
 
 # friend-finder
 
-Build a smart, tiered invite list for any event by cross-referencing message history, group memberships, and contacts.
-
-## When to Use
-
-- "Who should I invite to X?"
-- "Help me build a guest list for..."
-- "Who would be down for climbing/hiking/game night/road trip?"
-- Any event planning that needs a people list
+Build a smart, tiered invite list for any event. Not a contact dump — a list of people who'd actually be *down* for this specific thing, with context on why each person is a fit. The list should include people Femi might not think of himself.
 
 ## Inputs
 
 Ask Femi (skip questions you can infer from context):
 
-1. **Event type** — climbing, hiking, game night, concert, road trip, party, skiing, etc.
-2. **Location** — Seattle (local), destination (travel), or remote-friendly
-3. **Vibe/size** — intimate (4-6), medium (8-15), open (20+)
-4. **Any must-invites?** — people to include regardless of scoring
+1. **What's the event?** — could be generic ("game night") or specific ("Beyond Wonderland at the Gorge")
+2. **Where?** — Seattle (local), destination, or doesn't matter
+3. **How many people?** — intimate (4-6), medium (8-15), open (20+)
+4. **Anyone who must be on the list?**
 
-## Exclusion List
+## Before You Start
 
-**Before generating any list**, read `excludes.txt` in this skill's directory (alongside this SKILL.md). One name per line. These people NEVER appear in output, no matter what the data says. Don't mention them or explain why they're excluded.
+1. **Read `excludes.txt`** in this skill's directory. One name per line. These people NEVER appear in output. Don't mention them or explain why. Path: `~/.claude/skills/friend-finder/excludes.txt` (symlink) or `~/projects/shared-skills/skills/friend-finder/excludes.txt`.
+2. **Check Beeper Desktop is running.** If it's not, stop and tell Femi to start it. Do not proceed without it.
 
-The file path is: `~/.claude/skills/friend-finder/excludes.txt` (symlink) or the source at `~/projects/shared-skills/skills/friend-finder/excludes.txt`.
+## Step 1: Think
 
-## Workflow
+**This is the most important step.** Dispatch a **profiler subagent** to reason deeply about the event. The main agent cannot skip this — you need the profiler's output before you can search for anything.
 
-### Phase 1: Build the Activity Profile
+The profiler's job is to answer these questions:
 
-**The quality of your keyword list determines the quality of every candidate you find.** Spend real time here before touching any data.
+1. **What is this event *really*?** Not the label — the experience. What does the day/night actually look like for someone attending? If it's a named event, look it up (web search) to get real details: lineup, venue, dates, cost, format.
 
-**If the event is a specific named event** (a festival, concert, show, race, etc.) rather than a generic activity, look it up first — web search if needed. Identify: what kind of event it is, genre/vibe, location, dates, cost, what the crowd is like. Then build the profile from that understanding.
+2. **What kind of person would say "hell yes" to this?** What about them — personality, interests, lifestyle, energy level — makes them a fit?
 
-Ask yourself:
+3. **What's the culture around this?** Every activity has a world beyond the activity itself. What do people *in this world* talk about, reference, joke about in private? Don't self-censor — if the scene involves things people discuss in DMs but wouldn't post publicly, those are valid and often the strongest signals.
 
-**"What kind of person would be down for this?"**
+4. **What *adjacent* interests predict someone would enjoy this even if they've never done it?** Someone who's never been to a rave but loves dancing and goes to concerts is a real candidate. Someone who's never climbed but backpacks every weekend might love a climbing trip.
 
-Break the activity down along these dimensions:
+5. **What signals would you search for in someone's messages?** Be specific. Produce a keyword list organized into categories. The depth should match the event — a culture-heavy event like a music festival needs 30-50+ keywords across scene terms, artist names, slang, adjacent interests, and private-message signals. A simple hangout like movie night might only need 10-15 social-proximity terms. But if an event *has* a deep culture and you only produced 8 generic keywords, you haven't thought deeply enough.
 
-- **Physical demand** — Is this strenuous (backpacking), moderate (climbing), or chill (game night)?
-- **Outdoors vs indoors** — Outdoor adventure people? Homebody social types?
-- **Travel required** — Local (Seattle), day trip (1-2 hrs), destination (flight/road trip)?
-- **Cost/commitment** — Free hangout? Gear rental? Multi-day trip with planning?
-- **Skill/experience** — Does this need prior experience or is it beginner-friendly?
-- **Social vibe** — Intimate crew who know each other? Open invite where strangers mix fine?
-- **Culture/scene** — Every activity has a culture beyond the activity itself. A rave isn't just music — it's a scene. A climbing trip isn't just climbing — it's a lifestyle. Think about what someone who's *into this* talks about, does on weekends, posts about. Search for signals of cultural affinity, not just the activity name. Don't self-censor — if a scene involves things people discuss in private messages, those are valid search signals.
+6. **What actually matters for finding the right people for *this specific event*?** Is this an activity-match problem (festival, climbing trip — the activity matters more than closeness) or a relationship-closeness problem (movie night, dinner — closeness matters more than shared interests)? Or both, weighted differently? How should this shape the search strategy? What data is worth gathering and what can be skipped?
 
-From this, derive:
+**The profiler returns:** the keyword list, group chat relevance assessment, trait filters, and a recommended search strategy. The main agent uses this to drive everything that follows.
 
-1. **Search keywords** — Two layers:
-   - **Scene keywords:** Words someone *immersed in this scene* would use — event-specific terms, genre terms, culture/slang, adjacent scenes, and things people discuss in DMs but not publicly.
-   - **Affinity keywords:** Broader terms that signal someone would *enjoy* this even if they've never done it. Think about adjacent interests, personality traits, and lifestyle signals. Someone who's never been to a rave but loves dancing, goes to concerts, and is adventurous is a real candidate.
+## Step 2: Gather
 
-   Aim for 30+ keywords across both layers, organized into categories. A list of 8 generic keywords means you haven't thought deeply enough.
-2. **Relevant group chats** — Which of Femi's group chats signal affinity? A climbing chat signals outdoor/adventure affinity, not just climbing. A trip-planning chat signals travel-willingness.
-3. **Trait filters** — What matters for this event? Locality? Physical fitness? Schedule flexibility? Travel willingness?
+**Always use `scripts/beeper` (the wrapper), never `beeper-desktop-cli` directly.** This applies to the main agent AND all subagents. The wrapper enriches iMessage phone numbers with contact names — without it, subagents get raw phone numbers instead of names. When briefing subagents, include this instruction and use the full path in commands.
 
-This profile drives everything that follows. No hardcoded activity categories — the agent reasons fresh each time.
+Based on the profiler's recommended strategy, gather candidate data. The exact approach depends on the event, but you have these data sources:
 
-**Gate: Do not move to Phase 2 until you have written out the full keyword list (30+ terms) and group chat relevance assessment. Show your work — this is the foundation for every search that follows.**
-
-### Phase 2: Gather Candidates
-
-Use the `beeper` wrapper (always `scripts/beeper`, never `beeper-desktop-cli` directly).
-
-**Step 2a: DM conversations (strongest signal)**
-
+### DM conversations (strongest friendship signal)
 ```bash
-# Recent DMs — active friendships
-beeper chats search --type single --last-activity-after "<90-days-ago>" --format jsonl --max-items 100
-
-# Older DMs — dormant but real friendships
-beeper chats search --type single --last-activity-before "<90-days-ago>" --format jsonl --max-items 100
+scripts/beeper chats search --type single --last-activity-after "<90-days-ago>" --format jsonl --max-items 100
+scripts/beeper chats search --type single --last-activity-before "<90-days-ago>" --format jsonl --max-items 100
 ```
 
-From each DM, extract: participant name, last activity timestamp, platform.
-
-**Step 2b: Small group chats (activity signal)**
-
+### Small group chats (activity/affinity signal)
 ```bash
-beeper chats search --type group --format jsonl --max-items 100
+scripts/beeper chats search --type group --format jsonl --max-items 100
 ```
+Filter to groups with < 15 members. Use the profiler's assessment to judge which groups are relevant — think about cultural overlap, not just activity overlap.
 
-Filter to groups with **< 15 members**. For each group:
-- Extract group name — use the activity profile from Phase 1 to judge relevance. Don't just match the exact event type. A hiking group is relevant for a snowboarding invite because it signals outdoor/adventure affinity.
-- Extract member names and tag them with the inferred affinity.
+### USER.md (curated baseline)
+Read `USER.md` in the PA project root (`~/projects/personal_assistant_claude/USER.md`), specifically the **Social Circles** section. These are known friends.
 
-**Important:** Group membership alone does NOT qualify someone. They must ALSO appear in Step 2a (DMs) or Phase 2c (USER.md). A person in a 12-person group chat who has never DM'd Femi is not a friend — they're an acquaintance.
-
-**Step 2c: USER.md baseline**
-
-Read `USER.md` in the PA project root (`~/projects/personal_assistant_claude/USER.md`), specifically the **Social Circles** section. Extract:
-- Close friends (names, how Femi knows them)
-- Group memberships (and what activity each group implies)
-- Work colleagues mentioned
-
-These are known friends — they qualify as candidates even without DM history in beeper.
-
-**Step 2d: Activity-signal search**
-
-Using the search keywords from Phase 1, scan DMs for activity-relevant conversations:
-
+### Keyword message search (activity-specific signals)
 ```bash
-# Run these in parallel via subagents for speed
-beeper messages search --query "<keyword1>" --chat-type single --format jsonl --max-items 50
-beeper messages search --query "<keyword2>" --chat-type single --format jsonl --max-items 50
+scripts/beeper messages search --query "<keyword>" --chat-type single --format jsonl --max-items 50
 ```
+Use the profiler's keyword list. Run searches in parallel via subagents for speed and to keep results out of main context.
 
-This catches people who discuss related activities in DMs but aren't in any relevant group chat. A friend who once said "we should go skiing" is a real signal for a snowboarding invite.
+### Enrichment reads (for top candidates)
+For the most promising candidates — especially borderline calls or people surfaced by keyword search who aren't in USER.md — read actual recent messages in their DM chats. You're looking for:
+- How close is this friendship really? Deep connection or just logistics?
+- Any signals about willingness for this specific kind of event?
+- Context for a better one-liner in the output
 
-### Phase 3: Score and Tier
+Use subagents for this — one per candidate batch, reading and summarizing.
 
-Each candidate must pass the **qualification gate** first:
-- Has DM history with Femi (any recency), OR
-- Is listed in USER.md social circles
+**Orchestration:** Run independent data gathering in parallel. The profiler's strategy should tell you what's worth doing. For a rave: keyword search is critical, spend tokens there. For movie night: skip keywords, spend tokens reading recent DMs to understand who the chill-hangout friends are.
 
-No exceptions. Group-chat-only people do not qualify.
+## Hard Rules
 
-Then score qualified candidates:
+These are non-negotiable regardless of event type:
 
-| Signal | Weight | Notes |
-|--------|--------|-------|
-| **DM recency** | High | Last message < 30 days = strong, < 90 days = moderate, older = weak but still valid |
-| **DM frequency** | High | Multiple recent conversations > one old thread |
-| **USER.md listed** | High | Curated by Femi = trusted signal |
-| **Activity profile match** | Medium | Matches traits from Phase 1 — in a relevant group chat, discusses related activities, or has demonstrated the right affinity |
-| **Locality match** | Medium | For local events: Seattle-area people score higher. For trips: distance matters less, travel-willingness matters more |
-| **Group chat only** | Zero | Doesn't qualify — see gate above |
+- **Qualification gate:** A person must have DM history with Femi (any recency) OR be listed in USER.md social circles to appear on the list. Group-chat-only people do not qualify. Being in a 60-person climbing group doesn't make you a friend — it makes you a member. Group membership is an *affinity signal* on qualified candidates, not a qualification itself.
+- **Exclusion list:** Applied silently. No exceptions.
+- **Deduplication:** Same person across iMessage and Instagram = one entry. The beeper wrapper handles phone-to-name mapping.
+- **Beeper required:** No fallback. Fail fast.
 
-**Tier assignment:**
-
-- **Must-invites** — Anyone Femi specified, regardless of scoring.
-- **Inner circle** — Strong relationship AND strong activity profile match. These people would definitely be down.
-- **Solid picks** — Strong on one axis (great relationship but unproven interest, or proven interest but less close). Worth inviting.
-- **Worth a shot** — Dormant friendship with relevant affinity, or active friend trying something new. The "why not?" tier.
-
-### Phase 4: Output
+## Output
 
 In the personal-assistant repository, save `invite-list-<date>.md` inside the
 event's existing project folder. Outdoor trips belong under `workspace/outdoors/trips/`,
@@ -160,7 +107,7 @@ Use:
 - **Name** — <context>
 
 ## Inner Circle
-- **Name** — <one-liner: how you know them, why they're a fit>
+- **Name** — <one-liner: why they're a fit, based on real signals>
 
 ## Solid Picks
 - **Name** — <one-liner>
@@ -172,20 +119,16 @@ Use:
 *<total> people across <N> tiers. Excludes applied.*
 ```
 
-Each person gets a one-liner explaining WHY they're suggested — not just who they are, but what signal made them a fit. Examples:
-- "Yosif — climbs with you every Tuesday, always down for outdoor stuff"
-- "Nathan — Joshua Tree crew, has done multi-day trips before"
-- "Quinn — haven't talked in a bit but messaged about skiing last winter"
+**Scale the output to the event.** A 6-person movie night doesn't need 25 candidates. An open-invite party might. Use judgment.
 
-## Performance Notes
+Each person gets a one-liner explaining **why** — not just who they are, but what signal made them a fit. Informed by actual message context where available:
+- "Yosif — you two talked about the Gorge lineup last month"
+- "Nathan — Joshua Tree crew, always down for multi-day trips"
+- "Meghana — lives in your building, was making dinner plans with you this week"
 
-- Beeper API has rate limits. Space out calls if doing a wide scan.
-- Use `--max-items` on all beeper calls to avoid pulling thousands of results.
-- Parallelize independent beeper calls (especially Step 2d keyword searches) with subagents.
+## Performance
 
-## Edge Cases
-
-- **Same person, multiple platforms:** Beeper may show someone in both iMessage and Instagram DMs. Deduplicate by name. The beeper wrapper's contact enrichment handles iMessage phone-to-name mapping.
-- **Nicknames vs real names:** Some beeper chats use display names that differ from real names. Cross-reference with USER.md to resolve.
-- **Large group chats (15+ members):** Skip for member extraction. Only use as an affinity signal if someone from that group ALSO has DM history.
-- **No beeper running:** Stop and tell Femi to start Beeper Desktop. Do not proceed without it.
+- Use `--max-items` on all beeper calls.
+- Parallelize independent searches with subagents.
+- Subagents also keep large search results out of main context — each one filters and deduplicates before reporting back.
+- Beeper API has rate limits. Space out calls if doing a very wide scan.
