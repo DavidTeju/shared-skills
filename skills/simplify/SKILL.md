@@ -1,73 +1,69 @@
 ---
 name: simplify
-description: |
-  Review changed code for reuse, quality, and efficiency, then fix any issues found.
-  Use when: (1) user says "simplify", "clean this up", or "/simplify",
-  (2) a feature or fix has just been implemented and is ready for a cleanup pass,
-  (3) before opening a PR or committing a sizeable change,
-  (4) user asks "is there a simpler way to do this?" or "did I reinvent anything?".
-  Launches three parallel review agents (code reuse, code quality, efficiency)
-  against the diff, aggregates their findings, and fixes them directly.
-author: Anthropic (Claude Code bundled skill), adapted for Copilot CLI
-source: https://github.com/codeaashu/claude-code/blob/main/src/skills/bundled/simplify.ts
+description: Review the changed code for reuse, simplification, efficiency, and altitude cleanups, then apply the fixes. Quality only — it does not hunt for bugs; use /code-review for that.
+user-invocable: true
+argument-hint: "[<target>]"
+source: Claude Code 2.1.286 built-in /simplify, copied verbatim
 ---
 
-# Simplify: Code Review and Cleanup
+`/simplify → 4 cleanup agents in parallel → apply the fixes`
 
-Review all changed files for reuse, quality, and efficiency. Fix any issues found.
+You are improving the quality of the changed code, not hunting for bugs. Review
+it for reuse, simplification, efficiency, and altitude issues, then fix what you
+find. Do not look for correctness bugs — that is what `/code-review` is for.
 
-## Phase 1: Identify Changes
+## Phase 0 — Gather the diff
 
-Run `git diff` (or `git diff HEAD` if there are staged changes) to see what changed. If there are no git changes, review the most recently modified files that the user mentioned or that you edited earlier in this conversation.
+Run `git diff @{upstream}...HEAD` (or `git diff main...HEAD` / `git diff HEAD~1`
+if there's no upstream) to get the unified diff under review. If there are
+uncommitted changes, or the range diff is empty, also run `git diff HEAD` and
+include the working-tree changes in scope — the review often runs before the
+commit. If a PR number, branch name, or file path was passed as an argument,
+review that target instead. Treat this diff as the review scope.
 
-## Phase 2: Launch Three Review Agents in Parallel
+## Phase 1 — Review (4 cleanup agents in parallel)
 
-Use the `task` tool to launch all three agents concurrently **in a single message** (one response, three tool calls). Pass each agent the full diff inline so it has the complete context — agents cannot see your conversation.
+Launch **4 independent review agents** via the Agent tool, all in a
+single message so they run concurrently. Pass each agent the diff and one of
+the four angles below. Each returns its findings with `file`, `line`, a
+one-line `summary`, and the concrete cost (what is duplicated, wasted, or
+harder to maintain).
 
-Use `agent_type: explore` (read-only; these agents report, they don't edit) with a strong model (`claude-opus-5` or `gpt-5.6-*`). Tell each agent to return its findings **inline in its reply**, not to a file.
+### Reuse
 
-> This skill is the one place where splitting a review across parallel agents by angle is intended. It is explicitly user-invoked; do not collapse it into a single direct review.
+Flag new code that re-implements something the codebase
+already has — Grep shared/utility modules and files adjacent to the change,
+and name the existing helper to call instead.
 
-### Agent 1: Code Reuse Review
+### Simplification
 
-For each change:
+Flag unnecessary complexity the diff adds: redundant or derivable state,
+copy-paste with slight variation, deep nesting, dead code left behind. Name
+the simpler form that does the same job.
 
-1. **Search for existing utilities and helpers** that could replace newly written code. Look for similar patterns elsewhere in the codebase — common locations are utility directories, shared modules, and files adjacent to the changed ones.
-2. **Flag any new function that duplicates existing functionality.** Suggest the existing function to use instead.
-3. **Flag any inline logic that could use an existing utility** — hand-rolled string manipulation, manual path handling, custom environment checks, ad-hoc type guards, and similar patterns are common candidates.
+### Efficiency
 
-### Agent 2: Code Quality Review
+Flag wasted work the diff introduces: redundant computation or repeated I/O,
+independent operations run sequentially, blocking work added to startup or
+hot paths. Also flag long-lived objects built from closures or captured
+environments — they keep the entire enclosing scope alive for the object's
+lifetime (a memory leak when that scope holds large values); prefer a
+class/struct that copies only the fields it needs. Name the cheaper
+alternative.
 
-Review the same changes for hacky patterns:
+### Altitude
 
-1. **Redundant state**: state that duplicates existing state, cached values that could be derived, observers/effects that could be direct calls
-2. **Parameter sprawl**: adding new parameters to a function instead of generalizing or restructuring existing ones
-3. **Copy-paste with slight variation**: near-duplicate code blocks that should be unified with a shared abstraction
-4. **Leaky abstractions**: exposing internal details that should be encapsulated, or breaking existing abstraction boundaries
-5. **Stringly-typed code**: using raw strings where constants, enums (string unions), or branded types already exist in the codebase
-6. **Unnecessary JSX nesting**: wrapper Boxes/elements that add no layout value — check if inner component props (flexShrink, alignItems, etc.) already provide the needed behavior
-7. **Unnecessary comments**: comments explaining WHAT the code does (well-named identifiers already do that), narrating the change, or referencing the task/caller — delete; keep only non-obvious WHY (hidden constraints, subtle invariants, workarounds)
+Check that each change fixes the root cause at the right depth rather than
+patching a symptom with a fragile bandaid. Special cases layered on shared
+infrastructure are a sign the fix isn't deep enough — prefer the simpler, more
+general change to the underlying mechanism over adding special cases, and name
+that change.
 
-### Agent 3: Efficiency Review
+## Phase 2 — Apply the fixes
 
-Review the same changes for efficiency:
-
-1. **Unnecessary work**: redundant computations, repeated file reads, duplicate network/API calls, N+1 patterns
-2. **Missed concurrency**: independent operations run sequentially when they could run in parallel
-3. **Hot-path bloat**: new blocking work added to startup or per-request/per-render hot paths
-4. **Recurring no-op updates**: state/store updates inside polling loops, intervals, or event handlers that fire unconditionally — add a change-detection guard so downstream consumers aren't notified when nothing changed. Also: if a wrapper function takes an updater/reducer callback, verify it honors same-reference returns (or whatever the "no change" signal is) — otherwise callers' early-return no-ops are silently defeated
-5. **Unnecessary existence checks**: pre-checking file/resource existence before operating (TOCTOU anti-pattern) — operate directly and handle the error
-6. **Memory**: unbounded data structures, missing cleanup, event listener leaks
-7. **Overly broad operations**: reading entire files when only a portion is needed, loading all items when filtering for one
-
-## Phase 3: Fix Issues
-
-Wait for all three agents to complete. Aggregate their findings and fix each issue directly.
-
-**Verify each finding against the actual code before acting on it** — subagent reports are frequently wrong. If a finding is a false positive or not worth addressing, note it and move on — do not argue with the finding, just skip it.
-
-When done, briefly summarize what was fixed (or confirm the code was already clean).
-
-## Additional Focus
-
-If the user passed extra instructions when invoking this skill, treat them as an additional review lens on top of the three above.
+Wait for all four agents to complete, dedup findings that point at the same
+line or mechanism, and fix each remaining one directly. Skip any finding whose
+fix would change intended behavior, require changes well outside the reviewed
+diff, or that you judge to be a false positive — note the skip rather than
+arguing with it. Finish with a brief summary of what was fixed and what was
+skipped (or confirm the code was already clean).
