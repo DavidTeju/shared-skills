@@ -50,7 +50,6 @@ USER_SKILLS=(
 
   # Google tools
   gog
-  google-calendar-ics-timezone-handling
 
   # Stack Overflow
   so
