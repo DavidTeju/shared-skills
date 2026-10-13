@@ -5,8 +5,8 @@ description: |
   (1) adjusting today's schedule (running late, skipping something, pushing blocks),
   (2) adding, moving or skipping events, (3) finding a free slot or checking conflicts,
   (4) checking what's on the calendar.
-  Contains gog command patterns, which calendars to query, how to handle work
-  conflicts, color codes, and his scheduling rules.
+  Contains the Composio calendar calls, which account and calendars to query, how to
+  handle work conflicts, color codes, and his scheduling rules.
 author: Ori
 ---
 
@@ -14,9 +14,18 @@ author: Ori
 
 ## Quick Reference
 
-**Calendar ID:** `primary` (his personal Google calendar)
-**Tool:** `gog` CLI (`/opt/homebrew/bin/gog`). Load the `gog` skill first.
-**Timezone:** America/Los_Angeles (PST/PDT)
+**Tool:** Composio `googlecalendar` toolkit. Load the `composio-cli` skill first.
+**Accounts:** two connections, personal and work, and the default between them is not
+stable, so **every call names its account**. The selectors are in `USER.md` under
+"Composio CLI". CLI: `composio execute <SLUG> --account <selector> -d '{…}'`. Script: pass
+`{ account: "<selector>" }` as the third argument to `execute()` inside `composio run`.
+The examples below use `<personal>` and `<work>` for them.
+Reads of more than a handful of events go through `composio run`, which keeps the
+response in memory; a large `execute` result is spilled to a world-readable temp file.
+**Calendar ID:** `primary` resolves to that account's own calendar.
+**Timezone:** America/Los_Angeles (PST/PDT). Pass `timeZone: "America/Los_Angeles"` on
+every read; the response then carries local offsets for every calendar, including the
+Partiful import feed.
 **Where he lives, works and trains:** `USER.md` in the personal-assistant repo. This skill
 holds calendar mechanics and scheduling rules only; read those facts there.
 
@@ -41,73 +50,88 @@ holds calendar mechanics and scheduling rules only; read those facts there.
 ## Calendars
 
 ```bash
-gog calendar calendars --no-input
+composio execute GOOGLECALENDAR_LIST_CALENDARS --account <personal> -d '{}'
 ```
 
-It returns Personal (primary), two running calendars, Partiful, US holidays and a family
-calendar. None is a work calendar.
+Personal returns Personal (primary), two running calendars, US holidays, Partiful and a
+family calendar. The same call with `--account <work>` returns his work calendar (primary)
+plus colleagues' calendars he has been given.
 
-- **Query only the calendars this command lists.** A feed removed from the list can keep
+- **Query only the calendars these commands list.** A feed removed from the list can keep
   answering by ID with events that are not his.
 - **Partiful is a feed of invitations**, including events in other cities. An entry there is
   an invite, not a commitment.
+- **Colleagues' calendars are context, not his schedule.** Read them only when a task is
+  about those people.
 
 ## 🔴 Work Conflicts
 
-**No tool can read his work calendar.** It lives on his work Google account, which is not
-connected to `gog` and is not shared with the personal account. Work meetings do not appear
-on Personal; the few work-looking blocks there are ones he added himself.
+His work calendar is readable through the work account (Femi linked it on October 11,
+2026). **Every weekday free-slot search reads both accounts.** Measured September 2, 2026,
+before the link: proposing from Personal alone put a FaceTime on top of a work lunch and a
+second slot on top of a team meeting.
 
-Until `gog calendar calendars` lists a work calendar:
-
-1. Describe a weekday slot as "free on the personal calendar, work not checked". Never call
-   it free.
-2. Offer two or three candidate times and have Femi confirm which ones clear work. The
-   caveat goes in your reply whether you or he will pass the times on. Create no event and
-   commit no time to anyone else until he has confirmed.
-3. Treat every weekday time as a possible collision. His working hours and office days are
-   not recorded.
-
-If the list does show a work calendar, include it in every free-slot search.
+- All-day `Office` entries and anything marked `transparency: "transparent"` are soft.
+  Timed meetings with other attendees block.
+- Late-evening entries such as the IST-friendly release calendar are real; treat them as
+  busy unless he says otherwise.
+- Work events are read-only here. Never create, move or delete on the work account.
 
 ## Common Operations
 
 ### Read a range
 
 ```bash
-gog calendar events --all --from "2026-10-06" --to "2026-10-13" \
-  --all-pages --timezone America/Los_Angeles --json --no-input
+composio run --logs-off '
+const range = { timeMin: "2026-10-12T00:00:00-07:00", timeMax: "2026-10-19T00:00:00-07:00",
+  singleEvents: true, orderBy: "startTime", timeZone: "America/Los_Angeles", maxResults: 250 };
+async function readAll(calendarId, account) {
+  const items = []; let pageToken;
+  do {
+    const r = await execute("GOOGLECALENDAR_EVENTS_LIST", { calendarId, ...range, pageToken }, { account });
+    items.push(...(r.data.items ?? [])); pageToken = r.data.nextPageToken;
+  } while (pageToken);
+  return items.map(e => ({ calendarId, id: e.id, summary: e.summary, start: e.start, end: e.end,
+    colorId: e.colorId, recurringEventId: e.recurringEventId, transparency: e.transparency }));
+}
+const personal = await readAll("primary", "<personal>");
+const work = await readAll("primary", "<work>");
+await new Promise(r => process.stdout.write(JSON.stringify({ personal, work }) + "\n", r));
+'
 ```
 
-- `--all` reads every listed calendar. Pass `primary` instead for Personal alone.
-- `--to <date>` includes that whole day.
-- Each event's `CalendarID` field holds the ID of the calendar it came from.
-- Compare `startLocal` / `endLocal`. Imported feeds return `start.dateTime` in UTC
-  (`18:00Z` = 11:00 AM PDT), and `--timezone` converts only the `*Local` fields.
+- `timeMax` is exclusive: to include a whole day, end at midnight of the next day.
+- Run `readAll` once per calendar you need (the Partiful and running calendars by ID from
+  the list above). `GOOGLECALENDAR_EVENTS_LIST_ALL_CALENDARS` (`time_min`/`time_max`,
+  `single_events`, `response_detail: "full"`) reads every calendar of one account in one
+  call, but it has no page token, so use it only for short ranges.
+- With `timeZone` set, every `start.dateTime` carries the local offset, import feeds
+  included (`start.timeZone` may still say `UTC`; ignore it and read the offset).
 - All-day events carry `start.date` and an exclusive `end.date`.
-- Find free slots by reading events, not with `gog calendar freebusy`. Free/busy omits
-  most trip and visitor spans (they are marked free) and reports UTC only.
+- `singleEvents: true` expands recurring series; each instance ID ends in `_YYYYMMDD` or
+  `_YYYYMMDDTHHMMSSZ` and carries `recurringEventId`.
+- Find free slots by reading events, not with `GOOGLECALENDAR_FIND_FREE_SLOTS`. Free/busy
+  omits most trip and visitor spans (they are marked free).
 
-### ⚠️ Always pass `--all-pages`
+### ⚠️ Always follow `nextPageToken`
 
-`gog calendar events` defaults to **`--max 10`**. A truncated result is indistinguishable
-from an empty calendar — you will silently conclude that events don't exist. Measured
-Aug 12, 2026: a three-week query returned 10 events and appeared to show *no travel*,
-when the same range with `--all-pages` returned 29 including a full six-leg itinerary.
+A page is at most `maxResults` events, and the API may return fewer than that even when
+more exist. A truncated result is indistinguishable from an empty calendar: you will
+silently conclude that events do not exist. Measured August 12, 2026 with the previous
+tool: a three-week query capped at 10 events appeared to show *no travel*, when the full
+read returned 29 including a six-leg itinerary.
 
 ### Push today's schedule back (running late)
 
-1. Find today's events:
-```bash
-gog calendar events primary --today --all-pages --json --no-input
-```
+1. Find today's events with the range read above, `timeMin` at local midnight today and
+   `timeMax` at local midnight tomorrow.
 
 2. Update each event by ID. For a recurring event, use the instance ID (it carries a date
    suffix), not the series ID:
 ```bash
-gog calendar update primary <eventId> \
-  --from "2026-10-07T08:00:00-07:00" --to "2026-10-07T08:30:00-07:00" \
-  --force --no-input
+composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
+  -d '{ calendar_id: "primary", event_id: "<eventId>",
+        start_time: "2026-10-07T08:00:00-07:00", end_time: "2026-10-07T08:30:00-07:00" }'
 ```
 
 3. Key rule: **fixed-time commitments stay where they are** (appointments, plans with other
@@ -122,31 +146,44 @@ Use the UTC offset in force on the event's date: `-07:00` during PDT, `-08:00` d
 
 ### Skip a recurring event this week only
 
-Delete the single instance, not the series:
+Delete the single instance, not the series. The instance ID comes from a `singleEvents`
+read, or from `GOOGLECALENDAR_EVENTS_INSTANCES` (`calendarId`, `eventId` of the series):
 ```bash
-gog calendar delete primary <instanceId> --scope=single \
-  --original-start "2026-10-11T19:00:00-07:00" --force --no-input
+composio execute GOOGLECALENDAR_DELETE_EVENT --account <personal> \
+  -d '{ calendar_id: "primary", event_id: "<instanceId>" }'
 ```
 
 ### Add a one-off event
 
+Confirm with Femi first (repo rule). Create, then colour; `GOOGLECALENDAR_CREATE_EVENT`
+has no colour field, and its `create_meeting_room` defaults to true, which attaches a Meet
+link to a dinner.
 ```bash
-gog calendar create primary \
-  --summary "Event Name" \
-  --from "2026-10-08T18:00:00-07:00" --to "2026-10-08T19:00:00-07:00" \
-  --event-color 6 --force --no-input
+composio run --logs-off '
+const account = "<personal>";
+const created = await execute("GOOGLECALENDAR_CREATE_EVENT", {
+  calendar_id: "primary", summary: "Event Name",
+  start_datetime: "2026-10-08T18:00:00", end_datetime: "2026-10-08T19:00:00",
+  timezone: "America/Los_Angeles", create_meeting_room: false }, { account });
+const id = created.data.id ?? created.data.response_data?.id;
+await execute("GOOGLECALENDAR_PATCH_EVENT", { calendar_id: "primary", event_id: id, color_id: "6" }, { account });
+console.log(JSON.stringify({ id, link: created.data.htmlLink ?? created.data.response_data?.htmlLink }));
+'
 ```
+All-day: `start_date` and an exclusive `end_date` (`YYYY-MM-DD`) instead of the datetimes.
 
 ### Modify a recurring event permanently
 
-Update the base event (no date suffix in ID):
+Update the base event (no date suffix in ID; it is the instance's `recurringEventId`):
 ```bash
-gog calendar update primary <baseEventId> \
-  --from "2026-10-11T19:30:00-07:00" --to "2026-10-11T19:40:00-07:00" \
-  --force --no-input
+composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
+  -d '{ calendar_id: "primary", event_id: "<baseEventId>",
+        start_time: "2026-10-11T19:30:00-07:00", end_time: "2026-10-11T19:40:00-07:00" }'
 ```
 
 ## Color Coding
+
+`color_id` values for `GOOGLECALENDAR_PATCH_EVENT` (`GOOGLECALENDAR_COLORS_GET` lists them):
 
 | Color ID | Color   | Use For |
 |----------|---------|---------|
