@@ -231,13 +231,20 @@ Femi wants **every block as its own event** — NOT consolidated. "Brush teeth" 
   morning on morning-shower days, after the shower on night-shower days. Never schedule
   body products without a shower first.
 
+## Travel Estimates
+
+Use the commute facts in `USER.md` first. For other routes, check a maps API or browser
+directions using known endpoints and the intended travel mode, then add a reasonable
+parking/loading allowance. Do not ask Femi to estimate travel time that maps can establish.
+Ask only when a necessary endpoint or travel mode remains unknown after checking available
+context. Label route estimates and assumptions rather than presenting them as measured trips.
+
 ## Not Recorded — Ask Femi, Don't Guess
 
 Neither `USER.md` nor the calendar records these. Ask before building anything that
 depends on one:
 
 - Working hours and office days
-- How he gets to the office and how long it takes
 - Which climbing gym he uses and on which days (`USER.md` has the session pattern and his
   membership status only)
 - Which gym club he uses and on which days (`USER.md` has the membership only)
