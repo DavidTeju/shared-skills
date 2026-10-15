@@ -79,11 +79,13 @@ echo "Ready! Run: cd $WORKTREE_PATH && npm run dev -- -p $PORT"
 ## Example
 
 ```bash
-# Create 3 UI variants for comparison
+# Create 3 UI variants for comparison, run from the main checkout.
+# Worktrees live in <main>/../worktrees/<main-folder-name>/<name>.
+WORKTREES="../worktrees/$(basename "$PWD")"
 for i in 1 2 3; do
-  git worktree add ../worktrees/ui-variant-$i main -b ui-variant-$i
-  cp .env.local ../worktrees/ui-variant-$i/
-  cd ../worktrees/ui-variant-$i && npm install && npx prisma generate
+  git worktree add -b "ui-variant-$i" "$WORKTREES/ui-variant-$i" main
+  cp .env.local "$WORKTREES/ui-variant-$i/"
+  (cd "$WORKTREES/ui-variant-$i" && npm install && npx prisma generate)
 done
 
 # Run each on different ports
