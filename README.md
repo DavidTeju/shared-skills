@@ -8,6 +8,7 @@ All Claude Code / OpenClaw skills in one place. Symlinked into projects via `set
 skills/           # Skill definitions (SKILL.md per skill)
 hooks/user-level/ # Claude Code hooks (symlinked to ~/.claude/hooks/)
 hooks/copilot/    # Copilot CLI hook configs (symlinked to ~/.copilot/hooks/)
+hooks/codex/      # Codex hooks (symlinked to ~/.codex/hooks/, registered in ~/.codex/hooks.json)
 project-hooks/    # Project-level hook systems (installed per-repo, not symlinked)
 scripts/          # Helper scripts used by setup.sh
 setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
@@ -16,7 +17,7 @@ setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
 ## Setup
 
 ```bash
-# Local (Claude Code + Copilot CLI) — symlinks skills + hooks, registers hooks in settings.json
+# Local (Claude Code + Copilot CLI + Codex) — symlinks skills + hooks, registers hooks in settings.json
 ./setup.sh local
 
 # Preview what would change
@@ -30,9 +31,10 @@ setup.sh          # Symlinks skills + hooks, registers hooks in settings.json
 
 ### User-level (all projects)
 
-Symlinked into **both** `~/.claude/skills/` (Claude Code) and `~/.copilot/skills/`
-(Copilot CLI — it does not read `~/.claude/skills/`). Project-level skills need no
-mirror: Copilot CLI reads `.claude/skills/` directly.
+Symlinked into `~/.claude/skills/` (Claude Code), `~/.copilot/skills/` (Copilot CLI) and
+`~/.agents/skills/` (Codex); neither of the others reads `~/.claude/skills/`. Project-level
+skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex reads a repo's
+`.agents/skills`, which should be a symlink to `../.claude/skills`.
 
 | Skill | Category |
 |-------|----------|
@@ -169,6 +171,22 @@ rename makes the hook error, and an erroring `preToolUse` hook denies *every* sh
 sessions cache hook config at startup, so restart running sessions after a rename.
 
 Install: `./setup.sh local`. Tests: `bash hooks/user-level/command-blocker.test.sh -v` (202 cases).
+
+## Codex context bridge
+
+Codex reads `AGENTS.md` but does not expand Claude's `@path` imports and never sees Claude's
+per-project auto-memory. `hooks/codex/claude_context_bridge.py` is a Codex `SessionStart` hook
+that adds both as `additionalContext`: every `@path` line in `~/.claude/AGENTS.md` and in each
+`AGENTS.md`/`CLAUDE.md` from the git root to the cwd (recursive, cycle-safe), and
+`~/.claude/projects/<key>/memory/MEMORY.md` with its directory so topic files can be opened on
+demand. The key is the project path with every non-alphanumeric replaced by `-`.
+
+Codex runs a new or changed hook only after you trust it in its hook review (`/hooks`), so
+approve it once after `./setup.sh local`. Codex also truncates project docs at
+`project_doc_max_bytes` (32 KiB by default); raise it in `~/.codex/config.toml` for a larger
+`AGENTS.md`.
+
+Tests: `cd hooks/codex && python3 -m unittest claude_context_bridge_test`.
 
 ## Project-level hooks
 

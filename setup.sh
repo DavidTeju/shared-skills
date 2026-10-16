@@ -19,7 +19,7 @@ DRY_RUN=false
 # ═══════════════════════════════════════════════════════════
 
 # ── User-level: loaded in ALL Claude Code projects ──
-# (~/.claude/skills/ and ~/.copilot/skills/)
+# (~/.claude/skills/, ~/.copilot/skills/ and Codex's ~/.agents/skills/)
 USER_SKILLS=(
   # General engineering patterns
   ai-agent-debugging-guide
@@ -242,6 +242,16 @@ setup_local() {
     symlink_skill "$skill" "$copilot_user"
   done
 
+  # ── Codex reads user skills from ~/.agents/skills/ ──
+  # (project skills reach Codex through each repo's .agents/skills symlink)
+  local codex_user="$HOME/.agents/skills"
+  mkdir -p "$codex_user"
+  echo ""
+  echo "User-level skills (Codex) → $codex_user"
+  for skill in "${USER_SKILLS[@]}"; do
+    symlink_skill "$skill" "$codex_user"
+  done
+
   local local_bin="$HOME/.local/bin"
   mkdir -p "$local_bin"
   if $DRY_RUN; then
@@ -309,6 +319,19 @@ setup_local() {
     for f in "$HOOKS_DIR"/copilot/*.json; do
       [[ -f "$f" ]] && symlink_hook "$f" "$copilot_hooks"
     done
+  fi
+
+  # ── Codex hooks ──
+  # Codex does not expand Claude's @imports or read its auto-memory; this
+  # SessionStart hook supplies both. Codex asks to trust a new or changed hook.
+  local codex_hooks="$HOME/.codex/hooks"
+  if [[ -d "$HOME/.codex" ]]; then
+    mkdir -p "$codex_hooks"
+    echo ""
+    echo "Codex hooks → $codex_hooks"
+    symlink_hook "$HOOKS_DIR/codex/claude_context_bridge.py" "$codex_hooks"
+    register_hook "$HOME/.codex/hooks.json" SessionStart "$codex_hooks/claude_context_bridge.py"
+    echo "  ✓ SessionStart → $codex_hooks/claude_context_bridge.py"
   fi
 
   # ── Clean stale project-level hook registrations ──
