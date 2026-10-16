@@ -181,7 +181,8 @@ that adds both as `additionalContext`: every `@path` line in `~/.claude/AGENTS.m
 `~/.claude/projects/<key>/memory/MEMORY.md` with its directory so topic files can be opened on
 demand. The key is the project path with every non-alphanumeric replaced by `-`.
 
-Codex runs a new or changed hook only after you trust it in its hook review (`/hooks`), so
+Codex runs a new or changed hook only after you trust it in its hook review (`/hooks` in the
+ChatGPT app's Codex), so
 approve it after `./setup.sh local` and again whenever its handler config changes. Codex cuts
 hook context to about 2.5k tokens unless the handler sets `additionalContextLimit`; setup.sh
 sets 65536 for the bridge, whose output is ~14k tokens. Codex also truncates project docs at
