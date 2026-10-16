@@ -180,7 +180,7 @@ register_hook() {
     return
   fi
 
-  python3 "$SCRIPT_DIR/scripts/register_hook.py" "$settings_file" "$event_type" "$hook_command" "$matcher"
+  python3 "$SCRIPT_DIR/scripts/register_hook.py" "$settings_file" "$event_type" "$hook_command" "$matcher" "${@:5}"
 }
 
 unregister_hook() {
@@ -330,7 +330,9 @@ setup_local() {
     echo ""
     echo "Codex hooks → $codex_hooks"
     symlink_hook "$HOOKS_DIR/codex/claude_context_bridge.py" "$codex_hooks"
-    register_hook "$HOME/.codex/hooks.json" SessionStart "$codex_hooks/claude_context_bridge.py"
+    # Codex cuts hook context to about 2.5k tokens by default; the bridge emits ~14k.
+    register_hook "$HOME/.codex/hooks.json" SessionStart "$codex_hooks/claude_context_bridge.py" "" \
+      --set additionalContextLimit=65536
     echo "  ✓ SessionStart → $codex_hooks/claude_context_bridge.py"
   fi
 

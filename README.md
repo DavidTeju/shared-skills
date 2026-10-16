@@ -182,7 +182,9 @@ that adds both as `additionalContext`: every `@path` line in `~/.claude/AGENTS.m
 demand. The key is the project path with every non-alphanumeric replaced by `-`.
 
 Codex runs a new or changed hook only after you trust it in its hook review (`/hooks`), so
-approve it once after `./setup.sh local`. Codex also truncates project docs at
+approve it after `./setup.sh local` and again whenever its handler config changes. Codex cuts
+hook context to about 2.5k tokens unless the handler sets `additionalContextLimit`; setup.sh
+sets 65536 for the bridge, whose output is ~14k tokens. Codex also truncates project docs at
 `project_doc_max_bytes` (32 KiB by default); raise it in `~/.codex/config.toml` for a larger
 `AGENTS.md`.
 
