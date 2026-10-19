@@ -82,7 +82,7 @@ second slot on top of a team meeting.
 ### Read a range
 
 ```bash
-composio run --logs-off '
+composio run --log-level None '
 const range = { timeMin: "2026-10-12T00:00:00-07:00", timeMax: "2026-10-19T00:00:00-07:00",
   singleEvents: true, orderBy: "startTime", timeZone: "America/Los_Angeles", maxResults: 250 };
 async function readAll(calendarId, account) {
@@ -159,7 +159,7 @@ Confirm with Femi first (repo rule). Create, then colour; `GOOGLECALENDAR_CREATE
 has no colour field, and its `create_meeting_room` defaults to true, which attaches a Meet
 link to a dinner.
 ```bash
-composio run --logs-off '
+composio run --log-level None '
 const account = "<personal>";
 const created = await execute("GOOGLECALENDAR_CREATE_EVENT", {
   calendar_id: "primary", summary: "Event Name",
