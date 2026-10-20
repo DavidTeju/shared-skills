@@ -33,6 +33,8 @@ holds calendar mechanics and scheduling rules only; read those facts there.
 
 - **No recurring weekly structure.** Work hours, commute, gym and climbing are not recurring
   events. The recurring entries are household reminders, a monthly group ride and birthdays.
+  His working hours, climbing days and wake and bedtime are in `USER.md`; build around them
+  even though the calendar does not show them (see The Weekly Frame).
 - **The trash, recycling and compost bin reminders are a chore shared with his roommates.**
   He does not have to be home for them. Never treat one as a constraint or mention it when
   describing when he is free.
@@ -66,10 +68,9 @@ plus colleagues' calendars he has been given.
 
 ## 🔴 Work Conflicts
 
-His work calendar is readable through the work account (Femi linked it on October 11,
-2026). **Every weekday free-slot search reads both accounts.** Measured September 2, 2026,
-before the link: proposing from Personal alone put a FaceTime on top of a work lunch and a
-second slot on top of a team meeting.
+His work calendar is readable through the work account. **Every weekday free-slot search
+reads both accounts.** Measured September 2, 2026: proposing from Personal alone put a
+FaceTime on top of a work lunch and a second slot on top of a team meeting.
 
 - All-day `Office` entries and anything marked `transparency: "transparent"` are soft.
   Timed meetings with other attendees block.
@@ -155,9 +156,13 @@ composio execute GOOGLECALENDAR_DELETE_EVENT --account <personal> \
 
 ### Add a one-off event
 
-Confirm with Femi first (repo rule). Create, then colour; `GOOGLECALENDAR_CREATE_EVENT`
-has no colour field, and its `create_meeting_room` defaults to true, which attaches a Meet
-link to a dinner.
+Confirm with Femi first (repo rule). Create, then patch colour and guests in one call:
+
+- `GOOGLECALENDAR_CREATE_EVENT` has no colour field.
+- Its `create_meeting_room` defaults to true, which attaches a Meet link to a dinner.
+- It always adds Femi as a guest who has not replied, even with `attendees: []`, so Google
+  shows the block as an invitation ("Going?", "1 awaiting"). `attendees: []` on
+  `GOOGLECALENDAR_PATCH_EVENT` removes him. Leave it out only for an event with real guests.
 ```bash
 composio run --log-level None '
 const account = "<personal>";
@@ -166,7 +171,7 @@ const created = await execute("GOOGLECALENDAR_CREATE_EVENT", {
   start_datetime: "2026-10-08T18:00:00", end_datetime: "2026-10-08T19:00:00",
   timezone: "America/Los_Angeles", create_meeting_room: false }, { account });
 const id = created.data.id ?? created.data.response_data?.id;
-await execute("GOOGLECALENDAR_PATCH_EVENT", { calendar_id: "primary", event_id: id, color_id: "6" }, { account });
+await execute("GOOGLECALENDAR_PATCH_EVENT", { calendar_id: "primary", event_id: id, color_id: "6", attendees: [] }, { account });
 console.log(JSON.stringify({ id, link: created.data.htmlLink ?? created.data.response_data?.htmlLink }));
 '
 ```
@@ -231,6 +236,21 @@ Femi wants **every block as its own event** — NOT consolidated. "Brush teeth" 
   morning on morning-shower days, after the shower on night-shower days. Never schedule
   body products without a shower first.
 
+## The Weekly Frame
+
+These hold whether or not the calendar shows them. Times are in `USER.md`.
+
+- **Weekdays are office days.** Inside working hours he is at the office: offer calls in gaps
+  between work meetings, and ask before placing anything that needs him somewhere else.
+- **He bikes to and from the office.** Morning blocks end in time for the ride in, and a
+  weekday morning plan elsewhere needs the ride from there to the office after it.
+- **He sometimes stays late.** Confirm a plan that starts soon after the end of the work day,
+  and measure travel to it from the office, not from home.
+- **Climbing evenings follow the climbing pattern** (Hard Rules) after work on his climbing
+  days. Use the gym in `USER.md`; it is provisional until he chooses one.
+- **Wake and bedtime bound the day.** Nothing goes before wake-up or after bedtime, and the
+  evening routine (shower, PM skincare, teeth) ends by bedtime.
+
 ## Travel Estimates
 
 Use the commute facts in `USER.md` first. For other routes, check a maps API or browser
@@ -244,11 +264,7 @@ context. Label route estimates and assumptions rather than presenting them as me
 Neither `USER.md` nor the calendar records these. Ask before building anything that
 depends on one:
 
-- Working hours and office days
-- Which climbing gym he uses and on which days (`USER.md` has the session pattern and his
-  membership status only)
-- Which gym club he uses and on which days (`USER.md` has the membership only)
-- Wake and bedtime targets
+- Which days he goes to the gym (`USER.md` has the clubs he alternates between)
 - Standing weekly commitments (family calls, recurring social plans)
 
 When he answers, the fact goes in `USER.md`. Add a rule here only if it changes how events
