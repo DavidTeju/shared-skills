@@ -206,6 +206,26 @@ Use `chats search` when you only need conversations or need chat filters. Use un
 
 ## Sending Messages
 
+### Sending to Femi as Ori
+
+Use `<repo-root>/scripts/ori-message send --id <unique-id>` with the message on stdin
+when the task is to contact **Femi from Ori's separate identity**. Normal Beeper sending
+uses Femi's account and therefore does not solve the self-message notification problem.
+The sender loads its own credentials; never print or copy its token into a prompt.
+Reuse the same id and exact text after an uncertain result. `accepted` is a server
+receipt, not proof of a phone notification.
+
+The active encrypted DM is `!MLgizvgq2JSwNbighLhXcidteyacv1iQ_MbvF4SBiJM`
+(local chat `13442`, title **Ori**, type `single`). The **Ori setup tests** group is archived;
+do not send there. Read the active chat through this skill when Femi asks about replies.
+No automatic listener or heartbeat is installed.
+
+Setup, migration and verification: `<repo-root>/workspace/systems/ori-messaging/README.md`.
+This is Ori speaking to Femi, so the attribution line for messages sent on Femi's behalf
+to other people does not apply. Follow the current task's authorization for sending.
+
+### Sending on Femi's behalf
+
 **Always confirm with Femi before sending.**
 
 **Re-list the thread immediately before drafting a reply.** A snapshot from earlier in the
