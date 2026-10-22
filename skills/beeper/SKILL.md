@@ -467,3 +467,14 @@ beeper focus --chat-id <chatId> --draft-text "..."
 - Beeper Desktop must be running locally — the CLI hits `localhost:23373`.
 - **`--limit` is NOT a result cap** — it's a page size (how many per API request). Use `--max-items` to cap total results. `--limit 5` will paginate through ALL results in batches of 5, never terminating. `--max-items 5` returns exactly 5 results and stops.
 - `--debug` flag shows raw HTTP requests/responses for troubleshooting.
+- **Never truncate an ID you might reuse.** iMessage thread IDs can run to 56 hex characters
+  after `imsg##thread:`. Slicing a `chatID` to fit a printed table, then sending to it,
+  fails with `TOOL_EXECUTION_ERROR` on `getChat`/`listMessages`, which looks like a broken
+  bridge. Print IDs whole and shorten only display text.
+- **The wrapper's iMessage `id` can be a contact label, not a Beeper ID.** For a person-name
+  search it may print `iMessage;-;+1…` as `id`; sending to it returns `Chat not found`. Use
+  the `imsg##thread:…` ID from `messages search` results or the person's other chat entries.
+- **Before calling a chat broken, read Beeper's log:**
+  `grep '<chat id>' ~/Library/Application\ Support/BeeperTexts/logs/platform-imessage.log`.
+  `couldn't recover original chat id` means the ID you passed is wrong, not that the thread
+  is unreadable.
