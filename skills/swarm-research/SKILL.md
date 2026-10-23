@@ -1,9 +1,9 @@
 ---
 name: swarm-research
 description: |
-  Two-phase research pattern: (1) quiz user to build structured selection criteria,
+  Decision research pattern: (1) quiz user to build structured selection criteria,
   (2) dispatch parallel agents across multiple models with intentionally varied context
-  levels, then compile/rank/filter into a single report. Use when: (1) user asks to
+  levels, (3) compile/rank/filter into a single report. Use when: (1) user asks to
   "find me a..." or "help me choose..." with multiple viable options, (2) group decisions
   with multiple constraints, (3) any scenario where breadth of search + structured
   evaluation both matter — travel planning, restaurant selection, apartment hunting,
@@ -15,8 +15,8 @@ author: Claude Code
 
 # Swarm Research
 
-A two-phase pattern for decision research that combines structured criteria elicitation
-with multi-agent parallel search, then converges into a ranked, filtered report.
+A pattern for decision research that combines structured criteria elicitation with
+multi-agent parallel search, then converges into a ranked, filtered report.
 
 ## Problem
 
@@ -43,25 +43,21 @@ Common triggers:
 - Group decisions with diverse preferences
 - Any "research and recommend" task
 
-### Femi day-specific activity requests
-
-When Femi asks for ideas for a particular day because he is bored or wants an excuse to see a friend, load `femi-things-to-do` first. It owns the distinction between scheduled events, evergreen activities, recurring programs, live availability, and personal context.
+If a more specific skill covers the request (for example, a skill for finding something to do
+on a particular day), use that skill instead.
 
 ## Solution
 
-Both phases are essential for a successful swarm research approach. You must complete both phases to achieve the best results. Skipping phase 1 is never ever ever acceptable.
-
 ### Phase 1: Criteria Elicitation
 
-**Don't start researching. Start quizzing.**
-
-The goal is to extract a structured criteria document BEFORE any search happens. This is
-the single biggest quality lever — it turns vague preferences into a scoring rubric.
+**Don't start researching. Start quizzing.** Phase 1 is mandatory: no search starts until the
+user has confirmed a structured criteria document. This is the single biggest quality
+lever — it turns vague preferences into a scoring rubric.
 
 **How to quiz:**
 
 1. Ask rapid-fire questions in logical clusters (logistics, preferences, constraints, dealbreakers)
-2. Use the `ask_user` tool with multiple-choice options where possible (faster for the user)
+2. Use the client's multiple-choice question tool where possible (faster for the user)
 3. Probe for NON-OBVIOUS constraints — these are the ones that matter most:
    - Safety requirements that the user assumes are obvious
    - Group dynamics (not just the requester's preferences)
@@ -90,7 +86,7 @@ the single biggest quality lever — it turns vague preferences into a scoring r
 - [Context-specific factors — group dynamics, safety, etc.]
 ```
 
-**Key principle:** The criteria doc becomes the scoring rubric for Phase 2. Time invested
+**Key principle:** The criteria doc becomes the scoring rubric for Phase 4. Time invested
 here pays off 10x in research quality.
 
 ### Phase 2: Choose the Research Shape
@@ -99,32 +95,31 @@ Before dispatching search agents, determine whether this is:
 
 | Shape | Correct approach |
 | --- | --- |
-| Open-web option discovery | Divergent full-context and minimal-context search agents |
+| Open-web option discovery | Divergent full-context and minimal-context search agents (Phase 3) |
 | Finite/ranked unstructured corpus | One acquisition owner, measured source recall, complete-record semantic extraction |
 
 For an unstructured corpus, **REQUIRED SUB-SKILL:** Use `semantic-corpus-extraction`. If the source
 is authenticated Facebook groups, **STOP and load** `facebook-group-corpus-collection` before
 designing collection.
 
-Do not let independent agents each return 4-6 options from a finite corpus. That optimizes
-presentation while hiding false negatives.
-
-For finite corpora:
+Phase 3's divergent search does not apply to a finite corpus. Independent agents each returning
+their best 4-6 records optimizes presentation while hiding false negatives. Instead:
 
 - `raw_corpus` contains every acquired in-scope record; keywords may add records but never screen
   the primary source.
 - One acquisition owner captures every in-scope record without semantic prefiltering.
-- Authenticated or mutable sources are collected serially by that owner.
+- Authenticated or mutable sources are collected serially by that owner; parallel tabs in one
+  authenticated browser are not a substitute.
 - Parallelism begins only after immutable records exist.
-- Time pressure changes the documented coverage limit; it does not justify silent keyword
-  narrowing or invented eligibility criteria.
+- Never spot-scan, keyword-screen the primary source, invent eligibility criteria or set a
+  target result count. Time pressure changes the documented coverage limit, nothing else.
 - The final ledger contains every eligible and conditional option. Any concise top list is a
   separate summary, never the candidate set.
 
 ### Phase 3: Divergent Multi-Agent Search
 
-Dispatch 4-6 background subagents in parallel. The critical technique is
-**intentional context variation:**
+Dispatch 4-6 background subagents in parallel. Fewer loses the diversity benefit; more creates
+diminishing returns and long waits. The critical technique is **intentional context variation:**
 
 **Full-context agents (2-3):**
 
@@ -144,7 +139,9 @@ Dispatch 4-6 background subagents in parallel. The critical technique is
 **Why this works:**
 
 - Full-context agents do confirmation search (find what matches)
-- Minimal-context agents do exploration search (find what exists)
+- Minimal-context agents do exploration search (find what exists), and often produce the most
+  valuable finds: category-breaking options nobody asked for, such as a river valley that turns
+  out to be the safest choice
 - Different models have genuinely different knowledge bases and search instincts
 - The overlap between agents validates strong options (Shi Shi Beach was found by 4/5 agents)
 - The non-overlap surfaces hidden gems or eliminates blind spots
@@ -158,7 +155,7 @@ Here are the COMPLETE selection criteria: [FULL CRITERIA DOC]
 YOUR TASK:
 1. Use web_search extensively to find 4-6 specific options in [SCOPE]
 2. Use web_fetch to pull details from [RELEVANT SOURCES]
-3. If you get 403 errors, DON'T STOP — try alternative URLs, different queries
+3. If you get 403 errors, DON'T STOP — try alternative URLs, different queries, or browser tools
 4. For EACH option, provide: [STRUCTURED FIELDS]
 5. [DOMAIN-SPECIFIC INSTRUCTIONS]
 
@@ -171,32 +168,52 @@ Return a structured report. Real links, real data.
 Find [THING] for [BASIC CONTEXT]. [SIMPLE CONSTRAINTS].
 
 Use web_search and web_fetch to research real options. If you hit 403 errors,
-try alternative URLs. Find 4-6 options with: [BASIC FIELDS]
+try alternative URLs or browser tools. Find 4-6 options with: [BASIC FIELDS]
 
 Return a structured report.
 ```
 
-**Model selection guidance:**
+**Model and tool guidance:**
 
 - Use 3+ different models from different providers for maximum divergence
 - Premium models (opus/codex/gemini pro) for full-context agents (better criteria matching)
 - Faster models work fine for minimal-context agents (breadth over depth)
-- If you have access to Playwright, mention it as a fallback for blocked sites
+- Every agent prompt, templated or not, tells the agent not to stop on 403s and blocked sites
+- If Playwright is available, name it in agent prompts as the fallback for sites that block
+  simple fetches. Agents cannot share one Playwright session simultaneously.
+
+**Wait for every agent.** The slowest agent often returns the most specific, bookable results:
+in one run, a 16-minute agent (the others took 2-3 minutes) found actual Hipcamp listings,
+fire-restriction warnings and land-ownership gotchas the others missed.
 
 ### Phase 4: Convergent Compilation
 
 Once all agents return:
 
 1. **Aggregate:** Collect all unique options across all agents
-2. **Note consensus:** Options found by multiple agents independently are strong signals
+2. **Note consensus:** Options found by multiple agents independently are strong signals,
+   whatever they score on paper. Call them out in the report.
 3. **Score against criteria:** Use the Phase 1 criteria doc as a rubric
    - Must-haves are pass/fail filters (eliminate if not met)
    - Strong preferences are weighted scores
    - Practical filters are additional pass/fail
    - Special considerations are risk flags
-4. **Rank:** Order by criteria fit, noting where agents agreed/disagreed
-5. **Disposition:** Assign every option to eligible, conditional, or excluded with explicit reasons.
-6. **Report:** Produce a clean, readable report with:
+4. **Verify the contenders.** Agent reports and search extracts are not current facts:
+   - **Availability:** existence is not bookability. For anything ticketed, registered,
+     reserved, permitted, timed or capacity-limited, check the live ticket or booking page for sold out or full.
+     Always include a free, walk-up or no-reservation alternative, because the best option
+     often sells out.
+   - **Prices and amenities:** search extracts keep obsolete prices and amenities even when
+     marked recently crawled. Open the canonical page and read its body; when pricing loads
+     dynamically, read the rendered page for the specific location. Do not submit contact
+     details or marketing consent to get a quote. Label any rate you could not confirm as
+     unconfirmed. Distinguish a regional "from" price from the chosen location's price, and
+     included amenities from paid add-ons.
+5. **Rank:** Order by criteria fit, noting where agents agreed/disagreed
+6. **Disposition:** Assign every option to eligible, conditional, or excluded with explicit
+   reasons. When manual review follows, tolerate bounded false positives and route
+   uncertainty to conditional: false negatives cannot be reviewed.
+7. **Report:** Produce a clean, readable report with:
    - Ranked options with details and links
    - Every eligible and conditional option; ranking never acts as an inclusion cap
    - Discarded options table (name, why cut, link) — still valuable for future reference
@@ -213,37 +230,6 @@ Once all agents return:
 | **Tech Stack**  | Team skills, performance needs, scale, timeline, constraints     | Match framework to specific architecture needs             | "Best framework for [type] app" |
 | **Gift**        | Recipient personality, interests, budget, occasion, relationship | Match gift to specific person profile                      | "Best gifts for [demographic]"  |
 
-## Notes
-
-- **Don't abandon slow agents.** In practice, the slowest agent (16 min vs 2-3 min for
-  others) found the most specific, bookable results — actual Hipcamp listings with direct
-  links, fire restriction warnings other agents missed, and land-ownership gotchas. Speed ≠
-  quality in research. Wait for all agents before compiling, even if it feels slow.
-- **Agent count:** 4-6 is the sweet spot. Fewer loses the diversity benefit. More creates
-  diminishing returns and long wait times.
-- **403 resilience:** Always instruct agents not to stop on 403 errors. Web research agents
-  will hit blocked sites frequently — they need to try alternative URLs, reformulate queries,
-  or use browser tools.
-- **Playwright:** If available, mention it in agent prompts as a fallback for sites that
-  block simple fetches. Note that multiple agents can't share a single Playwright session
-  simultaneously.
-- **Consensus scoring:** If 4/5 agents independently find the same option, that's a
-  strong signal regardless of how it scores on paper criteria. Note these in the report.
-- **The "minimal context surprise":** The most valuable finds often come from minimal-context
-  agents. They search without preconceptions and sometimes surface category-breaking options
-  (e.g., a river valley option nobody asked for that turns out to be the safest choice).
-- **Recall before precision:** When manual review follows, tolerate bounded false positives and
-  route uncertainty to conditional review. False negatives cannot be reviewed.
-
-### Red Flags — Stop
-
-- "Each agent finds its best 4-6 from the same finite corpus."
-- "Spot-scan feed posts for likely keywords/prices."
-- "Aim for 15-25 clean results."
-- "Parallelize tabs in the one authenticated browser."
-
-These mean option discovery and finite-corpus mining have been confused.
-
 ## Verification
 
 The pattern is working when:
@@ -252,21 +238,9 @@ The pattern is working when:
 - Minimal-context agents return at least 1-2 options the full-context agents missed
 - For finite corpora, known fixtures are acquired and rejected-record sampling finds no
   unsupported exclusions
+- Every recommended time-sensitive option has a live availability check, and every quoted
+  price is either confirmed on its canonical page or labeled unconfirmed
 - The final report has a clear #1 recommendation with reasoning
 - Every eligible and conditional option is still visible
 - Discarded options are documented (not lost)
 - The user can make a decision from the report without further research
-
-## Availability check (don't skip)
-
-Existence ≠ bookability. Before recommending any time-sensitive, capacity-limited, or
-ticketed option (events, watch parties, reservations, permits, tours, timed entries),
-**verify current availability**, not just that the thing exists. An agent confirming an
-event is happening is NOT the same as confirming you can still get in.
-
-- For anything ticketed/registered: check the actual ticket page for sold-out status.
-- Always surface a **free/walk-up or no-reservation alternative** as a fallback, because
-  the "best" option often sells out. Drop-in options are resilient to this failure.
-- Failure mode logged (Jul 2026): recommended a "register free tickets" watch party that
-  was already sold out. The fix — free walk-up fan zones — was strictly better and would
-  have been found by checking availability up front.
