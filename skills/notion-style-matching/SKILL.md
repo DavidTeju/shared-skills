@@ -107,9 +107,9 @@ documentation style feels out of place.
 - Detailed but scannable
 
 **Reference pages (Reading List, Bookmarks, Links):**
-- Simple lists of links
-- Minimal formatting
-- Just `[Title](url)` entries
+- Match the existing link representation. Where a page uses native Notion **link mentions** with source/icon and preview metadata, preserve that format instead of substituting ordinary `[Title](url)` hyperlinks.
+- Keep one mention per paragraph, with minimal formatting and no added grouping or commentary unless requested.
+- If the REST API rejects `mention.link_mention`, use the Notion UI’s **Paste as → Mention** option. Re-read the blocks to verify `type: mention` / `mention.type: link_mention`, the intended URLs, and no leftover plain-link text; visual similarity alone is insufficient.
 
 **Journal entries:**
 - Prose paragraphs
