@@ -82,6 +82,12 @@ Get chat IDs from the wrapper, then hand them to `beeper-new`.
 - `--limit N` **is** the result cap here (default 20), the opposite of the old CLI's page-size
   meaning that the wrapper rejects.
 - `messages search` exits 2 when given neither a query nor a filter flag.
+- **Sending a file to an iMessage chat:** use `send file`; the wrapper's
+  `messages send --attachment <path>` rejects a plain path. On iMessage, `--caption` is
+  dropped and the file arrives renamed (`FILE_<n>.pdf`), so send the text separately with
+  the wrapper. `--wait` can fail with `404 Message not found` after a successful delivery,
+  and `--wait-timeout` takes an integer: check chat.db (`is_delivered`,
+  `cache_has_attachments`) before resending.
 - ~0.8 s per invocation (Node startup) versus ~0.08 s for the old binary. Fine for one-off
   commands; do not loop it over hundreds of chats.
 - Exit codes: 2 usage, 3 auth, 4 target not ready, 5 selector matched nothing, 6 ambiguous.
@@ -353,11 +359,16 @@ Merging is **additive and UI-only**. Verified on Cynthia, Aug 12 2026:
 - A new chat appears on network **`Beeper (Matrix)`** with the merged title.
 - It is an **empty shell**: `participants.total: 1` (only you), and
   `GET /v1/chats/{id}/messages` returns **0 messages**.
-- It carries **no pointer** to its components — no `mergedChats`/`components` field.
-- The component chats are **unchanged and still readable** under their own IDs.
+- The component chats are **unchanged and still readable** under their own IDs, but
+  `chats search` can return only the shell and hide them (Siji's Instagram thread,
+  Oct 11 2026).
+- The raw chat object lists its components in `merge.chatIDs`; the wrapper's output drops
+  that field. Get it with `beeper-new api get "/v1/chats/<url-encoded id>" --json`
+  (encode `!` as `%21` and `:` as `%3A`).
 
 **So: read the component chats, never the merged one.** Reading the merged chat returns
-nothing and looks exactly like an empty thread.
+nothing and looks exactly like an empty thread. A shell whose `lastActivity` is newer than
+every chat you have read means a component is still unread.
 
 ## Cross-checking against chat.db (ground truth for iMessage)
 
@@ -449,6 +460,37 @@ beeper focus --chat-id <chatId> --draft-text "..."
 ```
 
 `messages send` transmits immediately — always confirm with Femi first.
+
+## Real screenshots of a conversation
+
+When Femi asks for screenshots of messages he means captures of the real app, never an image
+rendered from chat.db. The route that worked on October 6, 2026:
+
+- **Permission:** `screencapture` runs as `com.anthropic.claude-code`, which has its own Screen
+  Recording entry, separate from the Claude desktop app. A capture that shows only the wallpaper
+  means that entry is off. Femi turns it on in System Settings; no restart is needed.
+- **Phone-size window:** resize the Beeper window to 430×900 with System Events. It collapses to a
+  single conversation pane. Capture with `screencapture -x -o -l <windowID>`.
+- **Opening a chat:** `POST /v1/focus` works for Matrix-style IDs (`!…:beeper.local`), and its
+  `messageID` jumps to a message. It fails with an "Invalid deep link" toast for every
+  `imsg##thread:` chat, whatever the encoding. For those, post Cmd+K to Beeper's pid, type the
+  contact name and press Return. Only chats already loaded in Beeper's list appear, so threads
+  that went quiet years ago are missing, and message search covers loaded messages only.
+- **Scrolling:** PageUp does nothing. Post scroll-wheel events with the pointer over the window,
+  then park the pointer outside it before capturing, or hover icons land in the shot.
+- **Old iMessage threads:** use Messages.app. `open "imessage://+1…"` opens a one-to-one thread and
+  `open "sms://open?groupid=<chat.group_id>"` opens a group. Crop off the 321 pt sidebar. Its main
+  window reports subrole `AXDialog` after a URL open, so select it by size.
+- **Date each capture from its own date chips:** OCR every capture (Vision
+  `VNRecognizeTextRequest`) and read the centred date chips. The span ends at the last chip with a
+  message under it. It starts at the first chip, or, when messages sit above that chip, at the
+  thread's previous active day in chat.db. Matching message text to chat.db dated 21 of 55 Beeper
+  captures wrongly: reply quotes and short messages ("Thank you") match older messages, and
+  photo-only tails match nothing. Messages.app prints a full timestamp header per cluster, and
+  text matching was right for all 14 of those.
+- **Redact:** black out phone numbers and home addresses from the OCR boxes before the images
+  leave the machine.
+- Put Beeper and Messages back to their original size and chat afterwards.
 
 ## Gotchas
 
