@@ -29,6 +29,7 @@ USER_SKILLS=(
   test-debugging-without-hacking
 
   # Agent/orchestration
+  criteria-elicitation
   agent-team-orchestration-patterns
   semantic-corpus-extraction
   bug-basher-5000

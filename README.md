@@ -48,6 +48,7 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 | update-readme | Writing |
 | writing-density | Writing |
 | agent-team-orchestration-patterns | Agent/orchestration |
+| criteria-elicitation | Agent/orchestration |
 | semantic-corpus-extraction | Agent/orchestration |
 | bug-basher-5000 | Agent/orchestration |
 | create-cli-skill | Agent/orchestration |

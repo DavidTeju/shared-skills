@@ -50,44 +50,10 @@ on a particular day), use that skill instead.
 
 ### Phase 1: Criteria Elicitation
 
-**Don't start researching. Start quizzing.** Phase 1 is mandatory: no search starts until the
-user has confirmed a structured criteria document. This is the single biggest quality
-lever — it turns vague preferences into a scoring rubric.
-
-**How to quiz:**
-
-1. Ask rapid-fire questions in logical clusters (logistics, preferences, constraints, dealbreakers)
-2. Use the client's multiple-choice question tool where possible (faster for the user)
-3. Probe for NON-OBVIOUS constraints — these are the ones that matter most:
-   - Safety requirements that the user assumes are obvious
-   - Group dynamics (not just the requester's preferences)
-   - Hard dealbreakers vs. nice-to-haves (users often conflate these)
-   - Practical filters (timing, budget, accessibility, logistics)
-4. Reflect the criteria back as a structured document for user confirmation
-5. Ask "anything to add, drop, or adjust?" before proceeding
-
-**Criteria document structure:**
-
-```markdown
-## Must-Haves (Non-Negotiable)
-
-- [Hard requirements that eliminate options if not met]
-
-## Strong Preferences
-
-- [Things that significantly improve the experience but aren't dealbreakers]
-
-## Practical Filters
-
-- [Logistics, timing, budget, accessibility constraints]
-
-## Special Considerations
-
-- [Context-specific factors — group dynamics, safety, etc.]
-```
-
-**Key principle:** The criteria doc becomes the scoring rubric for Phase 4. Time invested
-here pays off 10x in research quality.
+**Don't start researching. Start quizzing.** Load `criteria-elicitation` in full mode: its
+confirmed criteria document is the single biggest quality lever, turning vague preferences
+into the rubric Phase 4 scores against. Use the
+domain's quiz clusters from Example Applications below as a starting set.
 
 ### Phase 2: Choose the Research Shape
 
@@ -193,11 +159,8 @@ Once all agents return:
 1. **Aggregate:** Collect all unique options across all agents
 2. **Note consensus:** Options found by multiple agents independently are strong signals,
    whatever they score on paper. Call them out in the report.
-3. **Score against criteria:** Use the Phase 1 criteria doc as a rubric
-   - Must-haves are pass/fail filters (eliminate if not met)
-   - Strong preferences are weighted scores
-   - Practical filters are additional pass/fail
-   - Special considerations are risk flags
+3. **Score against criteria:** Apply the Phase 1 criteria document's rubric, as defined in
+   `criteria-elicitation`
 4. **Verify the contenders.** Agent reports and search extracts are not current facts:
    - **Availability:** existence is not bookability. For anything ticketed, registered,
      reserved, permitted, timed or capacity-limited, check the live ticket or booking page for sold out or full.
@@ -211,8 +174,7 @@ Once all agents return:
      included amenities from paid add-ons.
 5. **Rank:** Order by criteria fit, noting where agents agreed/disagreed
 6. **Disposition:** Assign every option to eligible, conditional, or excluded with explicit
-   reasons. When manual review follows, tolerate bounded false positives and route
-   uncertainty to conditional: false negatives cannot be reviewed.
+   reasons. False negatives cannot be reviewed; bounded false positives can.
 7. **Report:** Produce a clean, readable report with:
    - Ranked options with details and links
    - Every eligible and conditional option; ranking never acts as an inclusion cap
