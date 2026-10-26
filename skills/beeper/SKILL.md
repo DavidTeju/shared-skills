@@ -415,10 +415,30 @@ the target network first:
 (matrix, facebookgo, instagramgo, linkedin, telegram, whatsapp). iMessage chats carry
 `accountID: imessage_*` and are fully readable, yet iMessage is absent from `accounts list`,
 so there's no valid `--account-id` to create an iMessage chat on. For a phone number with
-no existing thread, Beeper is a dead end.
+no existing thread, Beeper cannot send the first message.
 
-Use the macOS `sms:` URL scheme instead — it **stages an unsent draft** for review rather
-than sending:
+**When the send is already approved**, send the first text through Messages with the text
+as an argument (no shell quoting of the body):
+
+```bash
+osascript - "$msg" <<'OSA'
+on run argv
+	tell application "Messages"
+		send (item 1 of argv) to participant "+15555551234" of (1st account whose service type = iMessage)
+	end tell
+end run
+OSA
+```
+
+That creates the thread, which Beeper then lists as `imsg##thread:…` (find it with
+`messages search` on a word from the text). Send **images and files** through
+`beeper-new send file --to <that id>`, never AppleScript `send (POSIX file …)`: that call
+returned success and chat.db marked the message delivered, but it had no `attachment` row,
+so the recipient got an empty bubble. Confirm any file send in chat.db:
+`cache_has_attachments = 1` and an attachment with `transfer_state = 5`.
+
+**When Femi wants to review first**, use the macOS `sms:` URL scheme, which **stages an
+unsent draft** rather than sending:
 
 ```bash
 python3 -c "
