@@ -74,8 +74,8 @@ FaceTime on top of a work lunch and a second slot on top of a team meeting.
 
 - All-day `Office` entries and anything marked `transparency: "transparent"` are soft.
   Timed meetings with other attendees block.
-- Late-evening entries such as the IST-friendly release calendar are real; treat them as
-  busy unless he says otherwise.
+- He does not attend the daily production release sync; ignore it. Other late-evening work
+  entries block unless he says otherwise.
 - Work events are read-only here. Never create, move or delete on the work account.
 
 ## Common Operations
@@ -251,13 +251,29 @@ These hold whether or not the calendar shows them. Times are in `USER.md`.
 - **Wake and bedtime bound the day.** Nothing goes before wake-up or after bedtime, and the
   evening routine (shower, PM skincare, teeth) ends by bedtime.
 
-## Travel Estimates
+## Travel Times
 
-Use the commute facts in `USER.md` first. For other routes, check a maps API or browser
-directions using known endpoints and the intended travel mode, then add a reasonable
-parking/loading allowance. Do not ask Femi to estimate travel time that maps can establish.
-Ask only when a necessary endpoint or travel mode remains unknown after checking available
-context. Label route estimates and assumptions rather than presenting them as measured trips.
+**Every trip time comes from a routing query, never an estimate.** Query Google's Routes
+API with the real endpoints, mode and departure time, and give him the result: the total,
+plus line and departure for transit. Commute times Femi has stated in `USER.md` count as
+measured. If the query fails, say so and ask; never fill the gap with a guess.
+
+```bash
+set -a; . ~/scripts/.env; set +a
+curl -sS -X POST https://routes.googleapis.com/directions/v2:computeRoutes \
+  -H "Content-Type: application/json" -H "X-Goog-Api-Key: $GOOGLE_MAPS_API_KEY" \
+  -H "X-Goog-FieldMask: routes.duration,routes.legs.steps.travelMode,routes.legs.steps.transitDetails" \
+  -d '{"origin":{"address":"<from>"},"destination":{"address":"<to>"},
+       "travelMode":"TRANSIT","departureTime":"2026-10-29T17:00:00-07:00"}'
+unset GOOGLE_MAPS_API_KEY
+```
+
+- `travelMode` is `TRANSIT`, `BICYCLE`, `WALK` or `DRIVE`. Use the mode he will actually take.
+- `DRIVE` with a `departureTime` also needs `"routingPreference":"TRAFFIC_AWARE"`; without it
+  the API returns 400. Add parking time on top and say how much you added.
+- Rail only (BART, Muni Metro): `"transitPreferences":{"allowedTravelModes":["RAIL"]}`.
+- `duration` is a seconds string (`"1131s"`); transit stop times are UTC.
+- Ask only when an endpoint or the travel mode is still unknown after checking context.
 
 ## Not Recorded — Ask Femi, Don't Guess
 
