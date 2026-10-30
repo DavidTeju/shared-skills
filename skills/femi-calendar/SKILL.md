@@ -280,7 +280,6 @@ unset GOOGLE_MAPS_API_KEY
 Neither `USER.md` nor the calendar records these. Ask before building anything that
 depends on one:
 
-- Which days he goes to the gym (`USER.md` has the clubs he alternates between)
 - Standing weekly commitments (family calls, recurring social plans)
 
 When he answers, the fact goes in `USER.md`. Add a rule here only if it changes how events
