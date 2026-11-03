@@ -204,10 +204,17 @@ composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
 
 Events he adds himself are usually uncolored. Color the ones you create.
 
-## Event Granularity
+## Event Granularity and Durations
 
 Femi wants **every block as its own event** — NOT consolidated. "Brush teeth" is one event,
 "Shower" is another, "Dress" is another. When creating new events, match this granularity.
+
+Size each block to how long the task takes him, not how fast it could be done:
+
+- **No block is shorter than 15 minutes.** Nothing he does takes 5 minutes.
+- **Wake up, brush teeth and face skincare take 30 minutes together.**
+- Past calendar blocks are plans, not measurements; never copy their durations. When a
+  duration is a guess, round up and tell him which estimates are guesses.
 
 ## Hard Rules
 
