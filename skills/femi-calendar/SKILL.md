@@ -211,8 +211,8 @@ Femi wants **every block as its own event** — NOT consolidated. "Brush teeth" 
 
 Size each block to how long the task takes him, not how fast it could be done:
 
-- **No block is shorter than 15 minutes.** Nothing he does takes 5 minutes.
-- **Wake up, brush teeth and face skincare take 30 minutes together.**
+- **No block is shorter than 10 minutes.** Nothing he does takes 5 minutes.
+- **Wake up, brush teeth and face skincare take 30 minutes together** (10 each).
 - Past calendar blocks are plans, not measurements; never copy their durations. When a
   duration is a guess, round up and tell him which estimates are guesses.
 
