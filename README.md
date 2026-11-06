@@ -41,6 +41,7 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 | ai-agent-debugging-guide | Engineering patterns |
 | git-commit-practices | Engineering patterns |
 | eli5 | Writing |
+| ui-design-principles | Design |
 | criteria-elicitation | Agent/orchestration |
 | semantic-corpus-extraction | Agent/orchestration |
 | claude-code-session-transcript-analysis | Agent/orchestration |

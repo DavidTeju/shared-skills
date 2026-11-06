@@ -50,6 +50,9 @@ USER_SKILLS=(
 
   # Writing
   eli5
+
+  # Design
+  ui-design-principles
 )
 
 # ── Project: personal_assistant_claude ──

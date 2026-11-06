@@ -1,0 +1,49 @@
+---
+name: ui-design-principles
+description: Use when designing, mocking up, critiquing or revising any user interface — app screens, web pages, dashboards, design-canvas artboards, component options, or a round of UI feedback. Applies alongside frontend-design and artifact-design. Covers information density, hierarchy, type scale, reading order, controls, mockup realism, and how to run design rounds.
+user-invocable: false
+---
+
+# UI Design Principles
+
+Apply these while designing, and check every screen against them before showing it.
+
+## Content
+
+1. **Concise is not dense.** Every element earns its place on that screen for the decision the user is making there. Cutting beats shrinking text or adding labels. A screen that tries to say everything says nothing well.
+2. **Design for the actual audience.** Don't explain what the user already knows. Copy that helps a stranger is noise to the person who built or uses the product daily.
+3. **Elements explain themselves, unless they are conventions.** If the user has to ask what a tab, badge or section means, it is usually wrong. A convention they will learn once and use constantly is the exception.
+
+## Hierarchy
+
+4. **Summarise first, expand on demand.** Repeated or detailed items collapse into one summary line that opens (twenty tool calls become "Ran 3 commands, read 2 files"). An element's prominence matches how much it matters right now; background state stays quiet.
+5. **Few type sizes, clear jumps.** Use about four or five sizes, each step at least ~1.25× the one below (for example 13 / 16 / 20 / 28 / 40), and two or three weights. Two elements 1–2px apart are either the same level and should match, or different levels and need a visible jump. Count the distinct sizes on a screen; more than five means collapse them.
+6. **Reading order follows importance.** The headline comes first and largest; the eye then moves down in the order the information is used. Supporting detail sits under what it supports, never above it. Nothing is said twice on one screen.
+
+## Controls
+
+7. **Mutually exclusive options are one control.** If only one can be active, use a single picker, not a row of side-by-side choices.
+8. **A decision sits beside its context.** Don't make the user go elsewhere to decide something they can only understand here.
+9. **Offer "other" where the options may be incomplete.** Closed lists are fine when they cover every case; otherwise let the user type their own answer.
+10. **Follow conventions the user already knows.** Borrow colour, layout and interaction patterns from products they already use. Anything novel must be worth the cost of learning it.
+
+## Mockups
+
+11. **Make mockups realistic.** Use plausible content, not placeholder filler, and get overflow, truncation and spacing right. Draw each state separately: empty, in use, filled but idle, and error where it applies.
+12. **Add cheap delight.** Small touches that respond to context, such as time of day, dates or personal events, are welcome when they cost little.
+
+## Running design rounds
+
+13. **Talk it through, then see it, then build it.** Agree the concept in conversation, test it in visual mockups, and write production code only after that.
+14. **Explore wide, then cut fast.** Show several genuinely different options, let the user choose, and delete the losers so later rounds aren't cluttered.
+15. **Organise rounds into pages, with one approved page.**
+    - Each working page covers one decision round or one component group; feedback and changes happen there.
+    - One approved page holds the final state of every signed-off component. A component moves there only when the user agrees, and changes there only after an agreed change.
+    - New rounds build from the approved page. Feedback already given is applied going forward and never needs repeating.
+
+## Before showing a screen
+
+- Count distinct font sizes and weights (principle 5).
+- Read it top to bottom as the user would: is the most important thing first and largest (6)?
+- For each element, ask whether this user needs it here (1–3).
+- Check every state you drew for overflow and truncation (11).
