@@ -259,6 +259,22 @@ Workaround when you need new colors on existing options:
 Drop-and-recreate is the only path. Plan for the row-restore pass — a 50-row DB takes
 ~20 seconds at the standard 3 req/s rate limit.
 
+## Images and galleries through the REST API
+
+Verified October 6, 2026, with `Notion-Version: 2022-06-28`. Use this when the MCP connector
+returns `401 API token is invalid`; `NOTION_API_KEY` in `~/scripts/.env` still works.
+
+- Upload: `POST /v1/file_uploads` with `{filename, content_type}`, then a multipart `POST` of the
+  file to `/v1/file_uploads/{id}/send`. Place it with an image block:
+  `{"type":"image","image":{"type":"file_upload","file_upload":{"id":…},"caption":[…]}}`.
+- Side-by-side screenshots: a `column_list` block whose `column` children each hold one image.
+- An internal integration cannot create workspace-level pages. Create under a page it can already
+  reach, and insert above existing child pages with the `after` field of
+  `PATCH /v1/blocks/{id}/children`.
+- Page mentions inside table cells are rich-text items of type `mention`. The API read them back
+  with `plain_text` "Untitled" straight after creation, so compare the mention's page ID, not its
+  text, when verifying.
+
 ## API Setup Requirements
 
 1. Create Notion integration at https://www.notion.so/my-integrations
