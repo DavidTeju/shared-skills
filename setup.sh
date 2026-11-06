@@ -23,26 +23,15 @@ DRY_RUN=false
 USER_SKILLS=(
   # General engineering patterns
   ai-agent-debugging-guide
-  async-dedup-race-in-streaming-pipelines
-  fix-at-appropriate-layer
   git-commit-practices
-  test-debugging-without-hacking
 
   # Agent/orchestration
   criteria-elicitation
-  agent-team-orchestration-patterns
   semantic-corpus-extraction
-  bug-basher-5000
-  create-cli-skill
   claude-code-session-transcript-analysis
-  claude-code-token-usage
-  claudeception
-  code-review
-  ralph-wiggum-loop-setup
   simplify
 
   # macOS / system
-  browser-tab-resource-investigation
   findmy
   macos-window-capture-and-input
   playwright-cli
@@ -52,36 +41,15 @@ USER_SKILLS=(
   # Google tools
   gog
 
-  # Stack Overflow
-  so
-
   # Notion (generic)
   notion-child-page-preservation
   notion-page-link-syntax
 
   # Next.js / Prisma
-  git-worktree-nextjs-prisma
-  nextjs-client-server-boundary-dns-error
-  nextjs-prisma-client-component-import
-  prisma-7-driver-adapter
   prisma-migration-drift-recovery
 
   # Writing
   eli5
-  humanizer
-  update-readme
-  writing-density
-
-  # Svelte
-  svelte-best-practices
-
-  # TypeScript
-  typescript-best-practices
-
-  # Vitest
-  vitest-class-mocking
-  vitest-mock-implementation-persistence
-  vitest-recharts-mocking
 )
 
 # ── Project: personal_assistant_claude ──
@@ -93,11 +61,9 @@ PA_PROJECT_SKILLS=(
   macos-messages-contacts-access
   message-review
   notion-style-matching
-  notion-todo-organization
   querying-and-updating-notion
   swarm-research
   facebook-group-corpus-collection
-  x-cli
 )
 
 # ── Project: peronal_budget_tracking ──

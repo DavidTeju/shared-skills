@@ -39,43 +39,21 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 | Skill | Category |
 |-------|----------|
 | ai-agent-debugging-guide | Engineering patterns |
-| async-dedup-race-in-streaming-pipelines | Engineering patterns |
-| fix-at-appropriate-layer | Engineering patterns |
 | git-commit-practices | Engineering patterns |
-| test-debugging-without-hacking | Engineering patterns |
 | eli5 | Writing |
-| humanizer | Writing |
-| update-readme | Writing |
-| writing-density | Writing |
-| agent-team-orchestration-patterns | Agent/orchestration |
 | criteria-elicitation | Agent/orchestration |
 | semantic-corpus-extraction | Agent/orchestration |
-| bug-basher-5000 | Agent/orchestration |
-| create-cli-skill | Agent/orchestration |
 | claude-code-session-transcript-analysis | Agent/orchestration |
-| claude-code-token-usage | Agent/orchestration |
-| claudeception | Agent/orchestration |
-| code-review | Agent/orchestration |
-| ralph-wiggum-loop-setup | Agent/orchestration |
 | simplify | Agent/orchestration |
-| browser-tab-resource-investigation | macOS/system |
 | findmy | macOS/system |
 | macos-window-capture-and-input | macOS/system |
 | playwright-cli | macOS/system |
 | swift-macos-native-apis | macOS/system |
 | speech-to-text | macOS/system |
 | gog | Google tools |
-| google-calendar-ics-timezone-handling | Google tools |
 | notion-child-page-preservation | Notion |
 | notion-page-link-syntax | Notion |
-| git-worktree-nextjs-prisma | Next.js/Prisma |
-| nextjs-client-server-boundary-dns-error | Next.js/Prisma |
-| nextjs-prisma-client-component-import | Next.js/Prisma |
-| prisma-7-driver-adapter | Next.js/Prisma |
 | prisma-migration-drift-recovery | Next.js/Prisma |
-| vitest-class-mocking | Vitest |
-| vitest-mock-implementation-persistence | Vitest |
-| vitest-recharts-mocking | Vitest |
 
 ### Project: personal_assistant_claude
 
@@ -86,7 +64,6 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 | macos-messages-contacts-access | macOS Messages/Contacts access |
 | message-review | Scan messages for action items |
 | notion-style-matching | Match Notion formatting preferences |
-| notion-todo-organization | Organize Notion todo database |
 | querying-and-updating-notion | Notion MCP vs API decision routing |
 | swarm-research | Multi-agent research with varied context |
 | facebook-group-corpus-collection | Authenticated Facebook group corpus acquisition |
