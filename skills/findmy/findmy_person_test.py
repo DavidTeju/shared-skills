@@ -159,7 +159,103 @@ class FindPersonTest(unittest.TestCase):
             )
 
 
+class PersonDetailsTest(unittest.TestCase):
+    def test_reads_the_info_pane_of_the_person_found(self):
+        runner = FakeRunner(
+            [[row("Alice Example", "Seattle, WA", "Now", "681 mi")]],
+            details={
+                "Alice Example": {
+                    "primary": "Alice Example",
+                    "secondary": "1 Main St, Seattle, WA  98101",
+                    "tertiary": "Live",
+                    "closed": True,
+                }
+            },
+        )
+
+        person, details = findmy_person.person_details("alice", runner=runner)
+
+        self.assertEqual(person.name, "Alice Example")
+        self.assertEqual(details.address, "1 Main St, Seattle, WA  98101")
+        self.assertEqual(details.address_status, "Live")
+        # The pane is opened by the name Find My shows, not by what was typed.
+        self.assertEqual(runner.details_calls, ["Alice Example"])
+
+    def test_refuses_a_pane_that_shows_someone_else(self):
+        with self.assertRaisesRegex(
+            findmy_person.FindMyError, "someone else"
+        ):
+            findmy_person.parse_details(
+                "Alice Example",
+                {
+                    "primary": "Bob Example",
+                    "secondary": "2 Side St",
+                    "tertiary": "Live",
+                    "closed": True,
+                },
+            )
+
+    def test_reports_a_pane_it_could_not_close(self):
+        with self.assertRaisesRegex(findmy_person.FindMyError, "still open"):
+            findmy_person.parse_details(
+                "Alice Example",
+                {
+                    "primary": "Alice Example",
+                    "secondary": "1 Main St",
+                    "tertiary": "Live",
+                    "closed": False,
+                },
+            )
+
+    def test_keeps_an_empty_address_when_find_my_has_none(self):
+        details = findmy_person.parse_details(
+            "Alice Example",
+            {
+                "primary": "Alice Example",
+                "secondary": None,
+                "tertiary": "No location found",
+                "closed": True,
+            },
+        )
+
+        self.assertEqual(details.address, "")
+        self.assertEqual(details.address_status, "No location found")
+
+    def test_does_not_open_the_pane_for_a_person_it_cannot_find(self):
+        runner = FakeRunner([[row("Alice Example")]], details={})
+
+        with self.assertRaises(findmy_person.FindMyError):
+            findmy_person.person_details("Zed", runner=runner)
+
+        self.assertEqual(runner.details_calls, [])
+
+
 class AppleScriptRunnerTest(unittest.TestCase):
+    def test_a_failed_request_says_what_macos_said(self):
+        runner = findmy_person.AppleScriptRunner()
+        failed = findmy_person.subprocess.CompletedProcess(
+            ["osascript"], 1, "", "execution error: Invalid index. (-1719)\n"
+        )
+        with patch("findmy_person.subprocess.run", return_value=failed):
+            with self.assertRaisesRegex(
+                findmy_person.FindMyError, r"Invalid index\. \(-1719\)"
+            ):
+                runner.select_people()
+
+    def test_says_when_the_window_is_on_another_desktop_instead_of_opening(self):
+        runner = findmy_person.AppleScriptRunner()
+        with (
+            patch.object(runner, "_window_ready", return_value=False),
+            patch.object(runner, "_window_off_screen", return_value=True),
+            patch("findmy_person.subprocess.run") as run,
+        ):
+            with self.assertRaisesRegex(
+                findmy_person.FindMyError, "another desktop"
+            ):
+                runner.ensure_open()
+
+        run.assert_not_called()
+
     def test_ensure_open_does_not_launch_when_window_exists(self):
         runner = findmy_person.AppleScriptRunner()
         with (
@@ -235,7 +331,11 @@ class ParseRowFieldsTest(unittest.TestCase):
 
 
 class FakeRunner:
-    def __init__(self, pages, fail_read_after=None, start_index=0):
+    def __init__(
+        self, pages, fail_read_after=None, start_index=0, details=None
+    ):
+        self.details = details or {}
+        self.details_calls = []
         self.pages = pages
         self.index = start_index
         self.fail_read_after = fail_read_after
@@ -275,6 +375,10 @@ class FakeRunner:
             return False
         self.index += 1
         return True
+
+    def read_details(self, name):
+        self.details_calls.append(name)
+        return findmy_person.parse_details(name, self.details[name])
 
     def close(self):
         self.closed = True

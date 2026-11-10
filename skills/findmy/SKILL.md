@@ -18,7 +18,10 @@ Upstream: `omarshahine/findmy-cli` `v0.3.2`
 
 ## Safety gate
 
-`findmy-person` takes no screenshots and writes no location history.
+`findmy-person` takes no screenshots and writes no location history. Add
+`--details` only when the user needs a street address: it selects the person
+in Find My, opens their info pane, reads it and closes it, pressing nothing
+else there.
 
 Before direct `findmy` device/item commands, run:
 
@@ -41,6 +44,7 @@ locations.
 | Request | Command |
 |---|---|
 | One consenting friend | `findmy-person "Name"` |
+| That friend's street address | `findmy-person "Name" --details` |
 | Owned Apple devices | `findmy devices --json --no-log` |
 | iPhone, iPad, Mac, Apple Watch, or AirPods | `findmy device "Name" --json --no-log` |
 | Owned AirTags/items | `findmy items --json --no-log` |
@@ -56,7 +60,11 @@ farther down the list.
 
 `findmy-person` preserves the current foreground app when Find My is already
 open. A cold launch may return focus to the terminal, so leave Find My open
-behind other apps for uninterrupted queries. Direct device/item commands briefly
+behind other apps for uninterrupted queries. macOS hides a window on another
+desktop (Space) from accessibility, so `findmy-person` fails with "on another
+desktop" until the user is back on the desktop that holds Find My; say so
+rather than retrying. A person whose sharing address is on no contact card is
+listed under that email address or phone number instead of a name. Direct device/item commands briefly
 foreground Find My. Run one invocation at a time.
 
 If a direct device/item query returns `no visible Find My window`, start the app
@@ -75,6 +83,9 @@ sleep 5
   last-known, not current.
 - Any other `staleness` text: quote it and say the update time/state is
   unrecognized; do not call the location current.
+- With `--details`, `address` is the street address and `address_status` is
+  the pane's own freshness label (`Live`, or an age); `location` stays the
+  city-level text from the list.
 - Return only the requested person's/device's data. Do not expose unrelated
   people from a broad query.
 
