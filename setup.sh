@@ -24,6 +24,7 @@ USER_SKILLS=(
   # General engineering patterns
   ai-agent-debugging-guide
   git-commit-practices
+  walk-through-pr-comments
 
   # Agent/orchestration
   criteria-elicitation
