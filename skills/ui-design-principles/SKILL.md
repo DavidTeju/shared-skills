@@ -1,7 +1,6 @@
 ---
 name: ui-design-principles
 description: Use when designing, mocking up, critiquing or revising any user interface — app screens, web pages, dashboards, design-canvas artboards, component options, or a round of UI feedback. Applies alongside frontend-design and artifact-design. Covers information density, hierarchy, type scale, reading order, controls, mockup realism, and how to run design rounds.
-user-invocable: false
 ---
 
 # UI Design Principles
