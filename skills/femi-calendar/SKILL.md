@@ -65,6 +65,7 @@ plus colleagues' calendars he has been given.
   an invite, not a commitment.
 - **Colleagues' calendars are context, not his schedule.** Read them only when a task is
   about those people.
+- **Always read an event's attendees.**
 
 ## 🔴 Work Conflicts
 
