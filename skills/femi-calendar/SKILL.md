@@ -69,7 +69,7 @@ plus colleagues' calendars he has been given.
 
 ## 🔴 Work Conflicts
 
-His work calendar is readable through the work account. **Every weekday free-slot search
+His work calendar is readable and writable through the work account. **Every weekday free-slot search
 reads both accounts.** Measured September 2, 2026: proposing from Personal alone put a
 FaceTime on top of a work lunch and a second slot on top of a team meeting.
 
@@ -77,7 +77,8 @@ FaceTime on top of a work lunch and a second slot on top of a team meeting.
   Timed meetings with other attendees block.
 - He does not attend the daily production release sync; ignore it. Other late-evening work
   entries block unless he says otherwise.
-- Work events are read-only here. Never create, move or delete on the work account.
+- Work events can be created, moved and deleted on the work account, under the same
+  confirm-first rule as personal events. Moving one with guests sends them the update.
 
 ## Common Operations
 
