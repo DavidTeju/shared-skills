@@ -271,10 +271,9 @@ after 90s and had to be killed). Two safe patterns:
 
 1. **Reads/matching** → use the fast Swift binary `<repo-root>/scripts/lookup-contacts`
    (~1s, uses `CNContactStore` which is fine for reading).
-   ⚠️ **Name lookups need `--reverse`** (`lookup-contacts --reverse "Jane"`). Without it, every
-   argument is treated as a phone number, so a name returns `null` - which looks like "no such
-   contact" but only means the lookup was never done. Family are often saved under a role
-   ("Dad", "Mum"), so search by a known phone number first.
+   **Name lookups need `--reverse`** (`lookup-contacts --reverse "Jane"`); a name passed without
+   it exits 2 with a usage error. `lookup-contacts --help` prints every mode. Family are often
+   saved under a role ("Dad", "Mum"), so search by a known phone number first.
 2. **AppleScript lookups** → only use native `whose` clauses, which Contacts.app evaluates
    internally: `people whose name is "Jane Doe"` returns in ~2s.
 
