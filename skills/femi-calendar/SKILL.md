@@ -165,11 +165,14 @@ Confirm with Femi first (repo rule). Create, then patch colour and guests in one
 - It always adds Femi as a guest who has not replied, even with `attendees: []`, so Google
   shows the block as an invitation ("Going?", "1 awaiting"). `attendees: []` on
   `GOOGLECALENDAR_PATCH_EVENT` removes him. Leave it out only for an event with real guests.
+- **Any known place goes in `location`**, never only in the description; Google Maps and
+  travel-time alerts read that field. If the place is undecided, put the likeliest one there
+  and say in the description that it may change.
 ```bash
 composio run --log-level None '
 const account = "<personal>";
 const created = await execute("GOOGLECALENDAR_CREATE_EVENT", {
-  calendar_id: "primary", summary: "Event Name",
+  calendar_id: "primary", summary: "Event Name", location: "<address>",
   start_datetime: "2026-10-08T18:00:00", end_datetime: "2026-10-08T19:00:00",
   timezone: "America/Los_Angeles", create_meeting_room: false }, { account });
 const id = created.data.id ?? created.data.response_data?.id;
