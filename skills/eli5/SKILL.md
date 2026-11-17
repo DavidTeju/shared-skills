@@ -36,8 +36,9 @@ Tier 2 is the tier the naive skill misses — it is neither "general tech you ca
 4. **Explain WHY, not just what.** State what a thing is for and what breaks without it.
 5. **Use real names and paths**, not `foo`/`bar` placeholders. Concreteness from the actual project beats abstraction.
 6. **Layer it:** context → the thing itself → the decision or implication.
-7. **Give hard concepts an authoritative next step when the draft meets the Subagent Review Gate threshold.** Follow "Read-More Links for Hard Concepts"; a link extends the explanation and never replaces defining the concept.
-8. **Review substantial explanations with a fresh agent.** When a draft contains 3+ load-bearing Tier-2 concepts, a security/architecture decision, or durable documentation, run the Subagent Review Gate before presenting it.
+7. **Draw diagrams in Mermaid, never ASCII art.** Markdown viewers render Mermaid and reflow it to any width; ASCII boxes break as soon as lines wrap on a phone or a narrow pane.
+8. **Give hard concepts an authoritative next step when the draft meets the Subagent Review Gate threshold.** Follow "Read-More Links for Hard Concepts"; a link extends the explanation and never replaces defining the concept.
+9. **Review substantial explanations with a fresh agent.** When a draft contains 3+ load-bearing Tier-2 concepts, a security/architecture decision, or durable documentation, run the Subagent Review Gate before presenting it.
 
 ## Calibrate Tier-2 — quiz before you assume
 
@@ -48,6 +49,8 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 **Step 2 — Quiz** (whenever the reader can be reached, even asynchronously). A reader who is away and will read the result later is still reachable: send the quiz through whatever asynchronous channel the session has, before drafting, and keep researching while it waits; calibrate the draft when the answer arrives. Use the `ask_user` tool (or that asynchronous equivalent) with **one grouped multi-select form**. List each load-bearing Tier-2 concept and let the reader mark how much they want on it. Offer three depth levels per concept:
    - **Know it** — use the term freely, at most a one-line parenthetical reminder.
    - **Refresher** — 1–2 sentence reminder plus a concrete analogy before using it.
+
+   An analogy only lands if the reader knows what it compares to, so the anchors are quizzed too: in the same form, list the systems you would compare each concept to ("Postgres WAL", "APNs", "SSH keys") and use only the ones the reader marks. Without a confirmed anchor, explain the concept directly from Tier-1 building blocks (processes, files, HTTP, data structures). Never anchor a technical reader to everyday objects (post offices, wax seals, ledgers): it condescends and explains nothing.
    - **From scratch** — full build-up in dependency order (e.g. bearer → PoP → AT_POP → AAU, each concept built on the previous one).
 
    Keep it to a single form. Cap it at ~6–8 concepts; if there are more, quiz only the most load-bearing and default the rest to Refresher. Example form fields: a multi-select for "explain from scratch", a multi-select for "just a refresher", and treat everything left unchecked as "know it."
