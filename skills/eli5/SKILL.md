@@ -45,7 +45,7 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 
 **Step 1 — Detect.** After reading your material, list the Tier-2 concepts that are *load-bearing* — the ones the reader must understand for the explanation to land. Exclude Tier-1 (assume) and Tier-3 (always define). If the list is empty, skip the quiz and write normally.
 
-**Step 2 — Quiz** (only when you can interactively ask a real person). Use the `ask_user` tool with **one grouped multi-select form**. List each load-bearing Tier-2 concept and let the reader mark how much they want on it. Offer three depth levels per concept:
+**Step 2 — Quiz** (whenever the reader can be reached, even asynchronously). A reader who is away and will read the result later is still reachable: send the quiz through whatever asynchronous channel the session has, before drafting, and keep researching while it waits; calibrate the draft when the answer arrives. Use the `ask_user` tool (or that asynchronous equivalent) with **one grouped multi-select form**. List each load-bearing Tier-2 concept and let the reader mark how much they want on it. Offer three depth levels per concept:
    - **Know it** — use the term freely, at most a one-line parenthetical reminder.
    - **Refresher** — 1–2 sentence reminder plus a concrete analogy before using it.
    - **From scratch** — full build-up in dependency order (e.g. bearer → PoP → AT_POP → AAU, each concept built on the previous one).
@@ -54,7 +54,7 @@ You cannot tell from a stranger's job title whether they know Proof-of-Possessio
 
 **Step 3 — Calibrate.** Write each Tier-2 concept to exactly the depth requested. This is the difference between two documents built from the *same facts*: a "from scratch" version teaches every auth concept (right for a reader weak in identity), while a "migration report" version uses them freely and spends its space on rigor and the decision (right for a reader already fluent). Same facts, different calibration — the quiz is how you pick which one to write.
 
-**Fallback when you cannot ask** (batch job, PR description, non-interactive doc): do **not** silently pick a side. Default every Tier-2 concept to **Refresher** depth — a one-line definition plus analogy on first use — and add a short note up front listing the specialized concepts assumed, e.g. *"Assumes familiarity with OAuth bearer tokens, PoP, OBO, and AAU; each is briefly reintroduced on first use."* That way a fluent reader skims past and a weaker reader has a foothold and knows what to go read.
+**Fallback when you cannot ask** (no channel reaches the reader at all: a batch job, a PR description for unknown reviewers, public docs; "the user is away" does not qualify): do **not** silently pick a side. Default every Tier-2 concept to **Refresher** depth — a one-line definition plus analogy on first use — and add a short note up front listing the specialized concepts assumed, e.g. *"Assumes familiarity with OAuth bearer tokens, PoP, OBO, and AAU; each is briefly reintroduced on first use."* That way a fluent reader skims past and a weaker reader has a foothold and knows what to go read.
 
 ## Read-More Links for Hard Concepts
 
