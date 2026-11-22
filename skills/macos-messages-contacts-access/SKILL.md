@@ -6,7 +6,8 @@ description: |
   (2) Need to read iMessage history, contacts, or chat data from terminal/scripts,
   (3) Need to SAVE or update a contact (name, phone, email, Instagram/social handle, note),
   (4) CNContactStore/CNSaveRequest write fails with a CoreData 4097 XPC error,
-  (5) Full Disk Access isn't granted or isn't desirable. Covers AppleScript automation
+  (5) Full Disk Access isn't granted or isn't desirable, (6) reading the Contacts SQLite
+  databases directly, where a Family Sharing child's address book must be skipped. Covers AppleScript automation
   permissions workaround, the read-vs-write permission split, and Beeper Desktop CLI as
   alternatives to direct database access.
 author: Claude Code
@@ -87,6 +88,32 @@ first. chat.db is the **ground truth** for iMessage/SMS/RCS, so use it to answer
 
 If access is ever revoked, re-grant via System Settings → Privacy & Security → Full Disk
 Access, add the terminal app, and restart it completely.
+
+The same access opens the Contacts databases, one per account, at
+`~/Library/Application Support/AddressBook/Sources/<account-id>/AddressBook-v22.abcddb`. They
+answer what the APIs cannot, such as when a contact was created (`ZABCDRECORD.ZCREATIONDATE`,
+seconds since 2001-01-01). **Not every source there belongs to the user.** A Family Sharing
+organiser's Mac also holds each child account's address book as a *delegate* source, which
+Contacts.app and `CNContactStore` hide but the files expose; reading every source once
+presented a child's school friends as the user's new contacts. Skip the sources whose account
+has `isChildDelegate` set to true in `~/Library/Accounts/Accounts4.sqlite`:
+
+```python
+import os, plistlib, sqlite3
+
+def delegate_source_ids() -> set[str]:
+    accounts = sqlite3.connect(os.path.expanduser("~/Library/Accounts/Accounts4.sqlite"))
+    ids = set()
+    for ident, value in accounts.execute(
+        "SELECT a.ZIDENTIFIER, p.ZVALUE FROM ZACCOUNTPROPERTY p "
+        "JOIN ZACCOUNT a ON p.ZOWNER = a.Z_PK WHERE p.ZKEY = 'isChildDelegate'"):
+        if plistlib.loads(value)["$objects"][1] is True:  # NSKeyedArchiver-wrapped bool
+            ids.add(ident)
+    return ids
+```
+
+A source directory's name is its account's `ZIDENTIFIER`; the delegate's
+`DACardDAVAccountAppleID` property names whose address book it is.
 
 #### ⚠️ The `text` column is usually EMPTY — text lives in `attributedBody`
 
