@@ -432,10 +432,15 @@ OSA
 
 That creates the thread, which Beeper then lists as `imsg##thread:…` (find it with
 `messages search` on a word from the text). Send **images and files** through
-`beeper-new send file --to <that id>`, never AppleScript `send (POSIX file …)`: that call
-returned success and chat.db marked the message delivered, but it had no `attachment` row,
-so the recipient got an empty bubble. Confirm any file send in chat.db:
-`cache_has_attachments = 1` and an attachment with `transfer_state = 5`.
+`beeper-new send file --to <that id>`. When Beeper cannot (it drives Messages' window, which
+the lock screen stops), Messages' AppleScript sends a real attachment only of a file under
+its own Attachments folder, passed as an alias: copy it to
+`~/Library/Messages/Attachments/<folder of your own>/` and `send ((POSIX file "<copy>") as
+alias) to …`. A plain `send (POSIX file …)` of a file anywhere else returns success and
+chat.db marks the message delivered, but with no `attachment` row: the recipient gets an
+empty bubble. Messages keeps pointing at the copy, so never delete or overwrite it. Confirm
+any file send in chat.db: `cache_has_attachments = 1` and an attachment with
+`transfer_state = 5`.
 
 **When Femi wants to review first**, use the macOS `sms:` URL scheme, which **stages an
 unsent draft** rather than sending:
