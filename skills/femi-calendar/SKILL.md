@@ -134,7 +134,8 @@ read returned 29 including a six-leg itinerary.
 ```bash
 composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
   -d '{ calendar_id: "primary", event_id: "<eventId>",
-        start_time: "2026-10-07T08:00:00-07:00", end_time: "2026-10-07T08:30:00-07:00" }'
+        start_time: "2026-10-07T08:00:00", end_time: "2026-10-07T08:30:00",
+        timezone: "America/Los_Angeles" }'
 ```
 
 3. Key rule: **fixed-time commitments stay where they are** (appointments, plans with other
@@ -145,7 +146,10 @@ composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
 5. Blocks NOT to compress: skincare (wait times are real), work meetings, climbing, social
    plans, calls
 
-Use the UTC offset in force on the event's date: `-07:00` during PDT, `-08:00` during PST.
+Pass times without an offset, plus `timezone: "America/Los_Angeles"`. A patch given offset
+times and no `timezone` stores the event in UTC. A recurring event then repeats on UTC weekdays,
+so a 10 PM `BYDAY=TU,TH` series lands on Monday and Wednesday nights. Read the instances back
+after patching a series.
 
 ### Skip a recurring event this week only
 
@@ -188,7 +192,8 @@ Update the base event (no date suffix in ID; it is the instance's `recurringEven
 ```bash
 composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
   -d '{ calendar_id: "primary", event_id: "<baseEventId>",
-        start_time: "2026-10-11T19:30:00-07:00", end_time: "2026-10-11T19:40:00-07:00" }'
+        start_time: "2026-10-11T19:30:00", end_time: "2026-10-11T19:40:00",
+        timezone: "America/Los_Angeles" }'
 ```
 
 ## Color Coding
