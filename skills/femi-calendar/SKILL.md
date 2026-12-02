@@ -5,7 +5,7 @@ description: |
   (1) adjusting today's schedule (running late, skipping something, pushing blocks),
   (2) adding, moving or skipping events, (3) finding a free slot or checking conflicts,
   (4) checking what's on the calendar.
-  Contains the Composio calendar calls, which account and calendars to query, how to
+  Contains the Composio calendar gotchas, which account and calendars to query, how to
   handle work conflicts, color codes, and his scheduling rules.
 author: Ori
 ---
@@ -14,14 +14,14 @@ author: Ori
 
 ## Quick Reference
 
-**Tool:** Composio `googlecalendar` toolkit. Load the `composio-cli` skill first.
+**Tools:** Ori's `composio_execute` for one call and `composio_run` for several (paging, more
+than one calendar, picking fields out of big answers). **Before any write, look up the slug's
+arguments with `composio_search`, and leave out an argument whose default is what you want.**
+Never fill one in from memory of Google's own API: its names and types differ from
+Composio's.
 **Accounts:** two connections, personal and work, and the default between them is not
 stable, so **every call names its account**. The selectors are in `USER.md` under
-"Composio CLI". CLI: `composio execute <SLUG> --account <selector> -d '{…}'`. Script: pass
-`{ account: "<selector>" }` as the third argument to `execute()` inside `composio run`.
-The examples below use `<personal>` and `<work>` for them.
-Reads of more than a handful of events go through `composio run`, which keeps the
-response in memory; a large `execute` result is spilled to a world-readable temp file.
+"Composio". This skill writes them as `<personal>` and `<work>`.
 **Calendar ID:** `primary` resolves to that account's own calendar.
 **Timezone:** America/Los_Angeles (PST/PDT). Pass `timeZone: "America/Los_Angeles"` on
 every read; the response then carries local offsets for every calendar, including the
@@ -51,15 +51,13 @@ holds calendar mechanics and scheduling rules only; read those facts there.
 
 ## Calendars
 
-```bash
-composio execute GOOGLECALENDAR_LIST_CALENDARS --account <personal> -d '{}'
-```
+`GOOGLECALENDAR_LIST_CALENDARS` on `<personal>`, then on `<work>`.
 
-Personal returns Personal (primary), two running calendars, US holidays, Partiful and a
-family calendar. The same call with `--account <work>` returns his work calendar (primary)
+`<personal>` returns Personal (primary), two running calendars, US holidays, Partiful and a
+family calendar. `<work>` returns his work calendar (primary)
 plus colleagues' calendars he has been given.
 
-- **Query only the calendars these commands list.** A feed removed from the list can keep
+- **Query only the calendars these calls list.** A feed removed from the list can keep
   answering by ID with events that are not his.
 - **Partiful is a feed of invitations**, including events in other cities. An entry there is
   an invite, not a commitment.
@@ -79,122 +77,62 @@ FaceTime on top of a work lunch and a second slot on top of a team meeting.
   entries block unless he says otherwise.
 - Work events can be created, moved and deleted on the work account, under the same
   confirm-first rule as personal events. Moving one with guests sends them the update.
+- **To schedule with a colleague, read their calendar:** their email as `calendarId` on
+  `<work>` returns their events. Treat an all-day or hours-long block such as a visitor "in
+  office" as soft, and say so when you propose a slot over it.
 
-## Common Operations
+## Calls
 
-### Read a range
+### Reading
 
-```bash
-composio run --log-level None '
-const range = { timeMin: "2026-10-12T00:00:00-07:00", timeMax: "2026-10-19T00:00:00-07:00",
-  singleEvents: true, orderBy: "startTime", timeZone: "America/Los_Angeles", maxResults: 250 };
-async function readAll(calendarId, account) {
-  const items = []; let pageToken;
-  do {
-    const r = await execute("GOOGLECALENDAR_EVENTS_LIST", { calendarId, ...range, pageToken }, { account });
-    items.push(...(r.data.items ?? [])); pageToken = r.data.nextPageToken;
-  } while (pageToken);
-  return items.map(e => ({ calendarId, id: e.id, summary: e.summary, start: e.start, end: e.end,
-    colorId: e.colorId, recurringEventId: e.recurringEventId, transparency: e.transparency }));
-}
-const personal = await readAll("primary", "<personal>");
-const work = await readAll("primary", "<work>");
-await new Promise(r => process.stdout.write(JSON.stringify({ personal, work }) + "\n", r));
-'
-```
-
+- `GOOGLECALENDAR_EVENTS_LIST` with `calendarId`, `timeMin`, `timeMax`, `singleEvents: true`,
+  `orderBy: "startTime"`, `timeZone: "America/Los_Angeles"`. Every weekday slot search reads
+  `primary` on both accounts.
+- **⚠️ Always follow `nextPageToken`.** A page is at most `maxResults` events, and the API may
+  return fewer even when more exist. A truncated result is indistinguishable from an empty
+  calendar: a three-week read capped at 10 events once appeared to show *no travel*, when the
+  full read held 29, including a six-leg itinerary. Page in `composio_run`.
 - `timeMax` is exclusive: to include a whole day, end at midnight of the next day.
-- Run `readAll` once per calendar you need (the Partiful and running calendars by ID from
-  the list above). `GOOGLECALENDAR_EVENTS_LIST_ALL_CALENDARS` (`time_min`/`time_max`,
-  `single_events`, `response_detail: "full"`) reads every calendar of one account in one
-  call, but it has no page token, so use it only for short ranges.
-- With `timeZone` set, every `start.dateTime` carries the local offset, import feeds
-  included (`start.timeZone` may still say `UTC`; ignore it and read the offset).
 - All-day events carry `start.date` and an exclusive `end.date`.
+- With `timeZone` set, every `start.dateTime` carries the local offset, import feeds included
+  (`start.timeZone` may still say `UTC`; ignore it and read the offset).
 - `singleEvents: true` expands recurring series; each instance ID ends in `_YYYYMMDD` or
   `_YYYYMMDDTHHMMSSZ` and carries `recurringEventId`.
 - Find free slots by reading events, not with `GOOGLECALENDAR_FIND_FREE_SLOTS`. Free/busy
   omits most trip and visitor spans (they are marked free).
+- `GOOGLECALENDAR_EVENTS_LIST_ALL_CALENDARS` reads every calendar of one account in one call
+  but has no page token, so use it only for short ranges.
 
-### ⚠️ Always follow `nextPageToken`
+### Writing
 
-A page is at most `maxResults` events, and the API may return fewer than that even when
-more exist. A truncated result is indistinguishable from an empty calendar: you will
-silently conclude that events do not exist. Measured August 12, 2026 with the previous
-tool: a three-week query capped at 10 events appeared to show *no travel*, when the full
-read returned 29 including a six-leg itinerary.
+Confirm with Femi first (repo rule). Each write is a card he approves.
 
-### Push today's schedule back (running late)
-
-1. Find today's events with the range read above, `timeMin` at local midnight today and
-   `timeMax` at local midnight tomorrow.
-
-2. Update each event by ID. For a recurring event, use the instance ID (it carries a date
-   suffix), not the series ID:
-```bash
-composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
-  -d '{ calendar_id: "primary", event_id: "<eventId>",
-        start_time: "2026-10-07T08:00:00", end_time: "2026-10-07T08:30:00",
-        timezone: "America/Los_Angeles" }'
-```
-
-3. Key rule: **fixed-time commitments stay where they are** (appointments, plans with other
-   people, climbing, anything with a booked start). Push the self-planned blocks ahead of
-   them, and compress or skip the flexible ones.
-
-4. Blocks safe to compress/skip: buffer, free time, messages, planning
-5. Blocks NOT to compress: skincare (wait times are real), work meetings, climbing, social
-   plans, calls
-
-Pass times without an offset, plus `timezone: "America/Los_Angeles"`. A patch given offset
-times and no `timezone` stores the event in UTC. A recurring event then repeats on UTC weekdays,
-so a 10 PM `BYDAY=TU,TH` series lands on Monday and Wednesday nights. Read the instances back
-after patching a series.
-
-### Skip a recurring event this week only
-
-Delete the single instance, not the series. The instance ID comes from a `singleEvents`
-read, or from `GOOGLECALENDAR_EVENTS_INSTANCES` (`calendarId`, `eventId` of the series):
-```bash
-composio execute GOOGLECALENDAR_DELETE_EVENT --account <personal> \
-  -d '{ calendar_id: "primary", event_id: "<instanceId>" }'
-```
-
-### Add a one-off event
-
-Confirm with Femi first (repo rule). Create, then patch colour and guests in one call:
-
-- `GOOGLECALENDAR_CREATE_EVENT` has no colour field.
-- Its `create_meeting_room` defaults to true, which attaches a Meet link to a dinner.
-- It always adds Femi as a guest who has not replied, even with `attendees: []`, so Google
-  shows the block as an invitation ("Going?", "1 awaiting"). `attendees: []` on
-  `GOOGLECALENDAR_PATCH_EVENT` removes him. Leave it out only for an event with real guests.
-- **Any known place goes in `location`**, never only in the description; Google Maps and
-  travel-time alerts read that field. If the place is undecided, put the likeliest one there
-  and say in the description that it may change.
-```bash
-composio run --log-level None '
-const account = "<personal>";
-const created = await execute("GOOGLECALENDAR_CREATE_EVENT", {
-  calendar_id: "primary", summary: "Event Name", location: "<address>",
-  start_datetime: "2026-10-08T18:00:00", end_datetime: "2026-10-08T19:00:00",
-  timezone: "America/Los_Angeles", create_meeting_room: false }, { account });
-const id = created.data.id ?? created.data.response_data?.id;
-await execute("GOOGLECALENDAR_PATCH_EVENT", { calendar_id: "primary", event_id: id, color_id: "6", attendees: [] }, { account });
-console.log(JSON.stringify({ id, link: created.data.htmlLink ?? created.data.response_data?.htmlLink }));
-'
-```
-All-day: `start_date` and an exclusive `end_date` (`YYYY-MM-DD`) instead of the datetimes.
-
-### Modify a recurring event permanently
-
-Update the base event (no date suffix in ID; it is the instance's `recurringEventId`):
-```bash
-composio execute GOOGLECALENDAR_PATCH_EVENT --account <personal> \
-  -d '{ calendar_id: "primary", event_id: "<baseEventId>",
-        start_time: "2026-10-11T19:30:00", end_time: "2026-10-11T19:40:00",
-        timezone: "America/Los_Angeles" }'
-```
+- **Times:** pass them without an offset, plus the timezone argument. A write given offset
+  times and no timezone stores the event in UTC; a recurring event then repeats on UTC
+  weekdays, so a 10 PM `BYDAY=TU,TH` series lands on Monday and Wednesday nights. Read the
+  instances back after changing a series.
+- **Creating an event:**
+  - A Google Meet link is added by default (`create_meeting_room`); turn it off unless the
+    event is a video call.
+  - Guests are emailed by default (`send_updates`); leave it out unless a guest must not be
+    told.
+  - Femi is always added as a guest who has not replied, even with no attendees, so Google
+    shows his own block as an invitation. For an event with no other guests, patch
+    `attendees: []` afterwards.
+  - There is no colour field: patch `color_id` afterwards (Color Coding below).
+  - **Any known place goes in `location`**, never only in the description; Google Maps and
+    travel-time alerts read that field. If the place is undecided, put the likeliest one
+    there and say in the description that it may change.
+  - All-day events take `start_date` and an exclusive `end_date` (`YYYY-MM-DD`).
+- **Running late:** read today, then move each block by ID; a recurring event moves by its
+  instance ID. **Fixed-time commitments stay where they are** (appointments, plans with other
+  people, climbing, anything with a booked start). Push the self-planned blocks ahead of
+  them, and compress or skip the flexible ones: buffer, free time, messages and planning may
+  shrink; skincare (its wait times are real), work meetings, climbing, social plans and calls
+  do not.
+- **Skipping one occurrence:** delete the instance ID, never the series ID
+  (`GOOGLECALENDAR_EVENTS_INSTANCES` lists instances).
+- **Changing a series for good:** patch the base event (the instance's `recurringEventId`).
 
 ## Color Coding
 
