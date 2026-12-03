@@ -38,6 +38,8 @@ holds calendar mechanics and scheduling rules only; read those facts there.
 - **The trash, recycling and compost bin reminders are a chore shared with his roommates.**
   He does not have to be home for them. Never treat one as a constraint or mention it when
   describing when he is free.
+- **The recurring family and Angel call events are markers that a call is due that day, not
+  booked times.** He calls whenever suits. Never treat one as a clash or plan around its hours.
 - **Days are planned ad hoc.** Some days are a run of 15-30 minute blocks; most hold only
   appointments and plans. Read the last two weeks before proposing any structure. If they
   show no pattern, propose with the assumption stated and ask.
