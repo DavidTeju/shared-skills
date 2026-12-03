@@ -211,8 +211,11 @@ EOF
 `save` is required — without it the change stays in memory and is lost.
 
 **Use `<repo-root>/scripts/save-contact`** rather than hand-rolling this. It is idempotent
-(updates instead of duplicating) and supports `--first --last --nickname --company --note
---birthday --phone --email --address --instagram --twitter --linkedin --dry-run`.
+(updates instead of duplicating) and supports `--id --first --last --nickname --company --note
+--birthday --phone --email --address --instagram --twitter --linkedin --dry-run`. Without
+`--id` it matches by phone, then name, and takes the first card with that name; when two cards
+share a name, pass `--id "<UUID>:ABPerson"` (the card's `ZUNIQUEID`, or AppleScript's
+`id of person`) to write exactly that one.
 
 ```bash
 ./scripts/save-contact --first "Jane" --last "Doe" --phone "+15555551234" \
