@@ -239,6 +239,11 @@ session is stale within minutes; Femi may have replied himself. Sept 2, 2026: dr
 reply to Khoa from a 40-minute-old dump when Femi had already answered and the only thing
 outstanding was a time.
 
+**Send and watch with Beeper's chat ID, never the local one.** A result marked
+`"_source": "local"` carries the chat.db GUID (`iMessage;-;+1…`), which reads fine but
+fails a send with `404 Chat not found`. Get the sendable ID (`imsg##thread:…` or
+`!…:beeper.local`) from `chats search --query "<name>"` and check its participant's number.
+
 ```bash
 # Send a text
 beeper messages send --chat-id <chatId> --text "On my way!"
