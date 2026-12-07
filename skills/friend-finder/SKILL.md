@@ -14,7 +14,7 @@ Build a smart, tiered invite list for any event. Not a contact dump — a list o
 Ask Femi (skip questions you can infer from context):
 
 1. **What's the event?** — could be generic ("game night") or specific ("Beyond Wonderland at the Gorge")
-2. **Where?** — Seattle (local), destination, or doesn't matter
+2. **Where?** — near where Femi lives now (read USER.md; don't assume), a destination, or doesn't matter. His friends are spread across the cities he has lived in, so the location decides who can easily come and who would have to travel.
 3. **How many people?** — intimate (4-6), medium (8-15), open (20+)
 4. **Anyone who must be on the list?**
 
@@ -126,7 +126,7 @@ Use:
 Each person gets a one-liner explaining **why** — not just who they are, but what signal made them a fit. Informed by actual message context where available:
 - "Yosif — you two talked about the Gorge lineup last month"
 - "Nathan — Joshua Tree crew, always down for multi-day trips"
-- "Meghana — lives in your building, was making dinner plans with you this week"
+- "Aru — always the one pushing the group to try something new"
 
 ## Performance
 
