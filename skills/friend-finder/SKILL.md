@@ -39,7 +39,7 @@ The profiler's job is to answer these questions:
 
 5. **What signals would you search for in someone's messages?** Be specific. Produce a keyword list organized into categories. The depth should match the event — a culture-heavy event like a music festival needs 30-50+ keywords across scene terms, artist names, slang, adjacent interests, and private-message signals. A simple hangout like movie night might only need 10-15 social-proximity terms. But if an event *has* a deep culture and you only produced 8 generic keywords, you haven't thought deeply enough.
 
-6. **What actually matters for finding the right people for *this specific event*?** Is this an activity-match problem (festival, climbing trip — the activity matters more than closeness) or a relationship-closeness problem (movie night, dinner — closeness matters more than shared interests)? Or both, weighted differently? Experience with the activity ranks people higher but is not a requirement unless the user says it is. A trait filter may require only what the event truly needs, such as being local, free that date or able to afford it. How should this shape the search strategy? What data is worth gathering and what can be skipped?
+6. **What actually matters for finding the right people for *this specific event*?** Most events, trips included, are a friends problem first: people Femi would enjoy spending the time with, who'd enjoy the activity even as beginners. Activity experience only orders people within a tier and is never a requirement unless the user says so; a list of the most experienced people is the wrong list. A trait filter may require only what the event truly needs, such as being local, free that date or able to afford it. How should this shape the search strategy? What data is worth gathering and what can be skipped?
 
 **The profiler returns:** the keyword list, group chat relevance assessment, trait filters, and a recommended search strategy. The main agent uses this to drive everything that follows.
 
@@ -72,7 +72,7 @@ Use the profiler's keyword list. Run searches in parallel via subagents for spee
 
 ### Enrichment reads (for top candidates)
 For the most promising candidates — especially borderline calls or people surfaced by keyword search who aren't in USER.md — read actual recent messages in their DM chats. You're looking for:
-- How close is this friendship really? Deep connection or just logistics?
+- How close is this friendship really? Deep connection or just logistics? Judge it from the whole history: one declined call or a quiet month is not a cooling friendship.
 - Any signals about willingness for this specific kind of event?
 - Context for a better one-liner in the output
 
@@ -84,7 +84,7 @@ Use subagents for this — one per candidate batch, reading and summarizing.
 
 These are non-negotiable regardless of event type:
 
-- **Qualification gate:** A person must have DM history with Femi (any recency) OR be listed in USER.md social circles to appear on the list. Group-chat-only people do not qualify. Being in a 60-person climbing group doesn't make you a friend — it makes you a member. Group membership is an *affinity signal* on qualified candidates, not a qualification itself.
+- **Qualification gate:** A person must have DM history with Femi (any recency) OR be saved in his Contacts (`scripts/lookup-contacts --reverse NAME`) to appear on the list. Group-chat-only people who aren't saved contacts do not qualify. Being in a 60-person climbing group doesn't make you a friend — it makes you a member. Group membership is an *affinity signal* on qualified candidates, not a qualification itself.
 - **Exclusion list:** Applied silently. No exceptions.
 - **Deduplication:** Same person across iMessage and Instagram = one entry. The beeper wrapper handles phone-to-name mapping.
 - **Beeper required:** No fallback. Fail fast.
@@ -118,6 +118,8 @@ Use:
 ---
 *<total> people across <N> tiers. Excludes applied.*
 ```
+
+**Tiers are by closeness, not activity fit.** Inner Circle is people Femi is close to now; Solid Picks are real friends he sees less; Worth a Shot is looser ties and people he'd like to know better. Activity experience orders people within a tier.
 
 **Scale the output to the event.** A 6-person movie night doesn't need 25 candidates. An open-invite party might. Use judgment.
 
