@@ -119,8 +119,6 @@ Use:
 *<total> people across <N> tiers. Excludes applied.*
 ```
 
-**Tiers are by closeness, not activity fit.** Inner Circle is people Femi is close to now; Solid Picks are real friends he sees less; Worth a Shot is looser ties and people he'd like to know better. Activity experience orders people within a tier.
-
 **Scale the output to the event.** A 6-person movie night doesn't need 25 candidates. An open-invite party might. Use judgment.
 
 Each person gets a one-liner explaining **why** — not just who they are, but what signal made them a fit. Informed by actual message context where available:
