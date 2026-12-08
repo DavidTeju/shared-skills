@@ -118,9 +118,10 @@ Confirm with Femi first (repo rule). Each write is a card he approves.
     event is a video call.
   - Guests are emailed by default (`send_updates`); leave it out unless a guest must not be
     told.
-  - Femi is always added as a guest who has not replied, even with no attendees, so Google
-    shows his own block as an invitation. For an event with no other guests, patch
-    `attendees: []` afterwards.
+  - Pass `exclude_organizer: true` on every create, with or without other guests. Without
+    it the tool adds Femi as a guest who has not replied, so Google shows his own event as
+    an invitation for him to accept. In `GOOGLECALENDAR_BATCH_EVENTS`, leave him out of the
+    `attendees` list. Never ask him to accept his own event.
   - There is no colour field: patch `color_id` afterwards (Color Coding below).
   - **Any known place goes in `location`**, never only in the description; Google Maps and
     travel-time alerts read that field. If the place is undecided, put the likeliest one
