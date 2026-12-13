@@ -22,7 +22,6 @@ DRY_RUN=false
 # (~/.claude/skills/, ~/.copilot/skills/ and Codex's ~/.agents/skills/)
 USER_SKILLS=(
   # General engineering patterns
-  ai-agent-debugging-guide
   git-commit-practices
   walk-through-pr-comments
 

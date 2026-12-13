@@ -38,7 +38,6 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 
 | Skill | Category |
 |-------|----------|
-| ai-agent-debugging-guide | Engineering patterns |
 | git-commit-practices | Engineering patterns |
 | walk-through-pr-comments | Engineering patterns |
 | eli5 | Writing |
