@@ -38,9 +38,6 @@ USER_SKILLS=(
   swift-macos-native-apis
   speech-to-text
 
-  # Google tools
-  gog
-
   # Notion (generic)
   notion-child-page-preservation
   notion-page-link-syntax

@@ -51,7 +51,6 @@ skills need no mirror: Copilot CLI reads `.claude/skills/` directly, and Codex r
 | playwright-cli | macOS/system |
 | swift-macos-native-apis | macOS/system |
 | speech-to-text | macOS/system |
-| gog | Google tools |
 | notion-child-page-preservation | Notion |
 | notion-page-link-syntax | Notion |
 | prisma-migration-drift-recovery | Next.js/Prisma |
