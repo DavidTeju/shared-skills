@@ -28,7 +28,7 @@ Apply these while designing, and check every screen against them before showing 
 
 ## Mockups
 
-11. **Make mockups realistic.** Use plausible content, not placeholder filler, and get overflow, truncation and spacing right. Draw each state separately: empty, in use, filled but idle, and error where it applies. Draw each control's states too: pressed, keyboard focus and disabled. Something running and something finished must differ in more than colour. Every looping animation (a pulse, a spinner) has a still version for Reduce Motion.
+11. **Make mockups realistic.** Use plausible content, not placeholder filler, and get overflow, truncation and spacing right. Draw each state separately: empty, in use, filled but idle, and error where it applies. An error with a way out shows it as a control ("Try again"), not more words. Draw each control's states too: pressed, keyboard focus and disabled. Something running and something finished must differ in more than colour. Every looping animation (a pulse, a spinner) has a still version for Reduce Motion.
 12. **Add cheap delight.** Small touches that respond to context, such as time of day, dates or personal events, are welcome when they cost little.
 
 ## Running design rounds
