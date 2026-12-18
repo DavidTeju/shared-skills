@@ -24,7 +24,7 @@ Apply these while designing, and check every screen against them before showing 
 7. **Mutually exclusive options are one control.** If only one can be active, use a single picker, not a row of side-by-side choices.
 8. **A decision sits beside its context.** Don't make the user go elsewhere to decide something they can only understand here.
 9. **Offer "other" where the options may be incomplete.** Closed lists are fine when they cover every case; otherwise let the user type their own answer.
-10. **Follow conventions the user already knows, starting with the product's own controls.** Every button, menu, field, row and toggle is drawn from the product's standard controls. When a screen seems to need a different look, it becomes a variant of the standard control, not a new control. A new control is only for something truly different in what it does, and then it becomes a standard one. Beyond the product, borrow colour, layout and interaction patterns from products the user already uses. Anything novel must be worth the cost of learning it.
+10. **Follow conventions the user already knows, starting with the product's own controls.** Every button, menu, field, row and toggle is drawn from the product's standard controls. When a screen seems to need a different look, it becomes a variant of the standard control, not a new control. A new control is only for something truly different in what it does, and then it becomes a standard one. In a tool, the product's personality gets type, palette, density and one named signature move; layout, navigation and controls stay standard. Name the move so later work protects it instead of adding a second. Beyond the product, borrow colour, layout and interaction patterns from products the user already uses. Anything novel must be worth the cost of learning it.
 
 ## Mockups
 
@@ -34,7 +34,7 @@ Apply these while designing, and check every screen against them before showing 
 ## Running design rounds
 
 13. **Talk it through, then see it, then build it.** Agree the concept in conversation, test it in visual mockups, and write production code only after that.
-14. **Explore wide, then cut fast.** Show several genuinely different options, let the user choose, and delete the losers so later rounds aren't cluttered.
+14. **Explore wide, then cut fast.** Show several genuinely different options, each different at thumbnail size and named in plain words a non-designer would use. One is always the usual: the standard version of this kind of screen, done properly with no twist. Let the user choose, and delete the losers so later rounds aren't cluttered.
 15. **Organise rounds into pages, with one approved page.**
     - Each working page covers one decision round or one component group; feedback and changes happen there.
     - One approved page holds the final state of every signed-off component. A component moves there only when the user agrees, and changes there only after an agreed change.
