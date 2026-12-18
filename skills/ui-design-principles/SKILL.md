@@ -24,11 +24,11 @@ Apply these while designing, and check every screen against them before showing 
 7. **Mutually exclusive options are one control.** If only one can be active, use a single picker, not a row of side-by-side choices.
 8. **A decision sits beside its context.** Don't make the user go elsewhere to decide something they can only understand here.
 9. **Offer "other" where the options may be incomplete.** Closed lists are fine when they cover every case; otherwise let the user type their own answer.
-10. **Follow conventions the user already knows.** Borrow colour, layout and interaction patterns from products they already use. Anything novel must be worth the cost of learning it.
+10. **Follow conventions the user already knows, starting with the product's own controls.** Every button, menu, field, row and toggle is drawn from the product's standard controls. When a screen seems to need a different look, it becomes a variant of the standard control, not a new control. A new control is only for something truly different in what it does, and then it becomes a standard one. Beyond the product, borrow colour, layout and interaction patterns from products the user already uses. Anything novel must be worth the cost of learning it.
 
 ## Mockups
 
-11. **Make mockups realistic.** Use plausible content, not placeholder filler, and get overflow, truncation and spacing right. Draw each state separately: empty, in use, filled but idle, and error where it applies.
+11. **Make mockups realistic.** Use plausible content, not placeholder filler, and get overflow, truncation and spacing right. Draw each state separately: empty, in use, filled but idle, and error where it applies. Draw each control's states too: pressed, keyboard focus and disabled. Something running and something finished must differ in more than colour. Every looping animation (a pulse, a spinner) has a still version for Reduce Motion.
 12. **Add cheap delight.** Small touches that respond to context, such as time of day, dates or personal events, are welcome when they cost little.
 
 ## Running design rounds
@@ -45,4 +45,5 @@ Apply these while designing, and check every screen against them before showing 
 - Count distinct font sizes and weights (principle 5).
 - Read it top to bottom as the user would: is the most important thing first and largest (6)?
 - For each element, ask whether this user needs it here (1–3).
-- Check every state you drew for overflow and truncation (11).
+- Check every state you drew for overflow and truncation, and every control for its pressed, focus and disabled looks (11).
+- Find every control that isn't one of the product's standard controls or a variant of one, and justify it or replace it (10).
